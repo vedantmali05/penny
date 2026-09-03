@@ -17,13 +17,12 @@ import { AccountCombobox } from '../accounts/AccountCombobox';
 import { BalanceBeforeAfterCard } from '../accounts/BalanceBeforeAfterCard';
 import { DueRepository } from '../../db/DueRepository';
 import { formatCurrency } from '../../lib/utils';
-import type { Due, Account, Person } from '../../types';
+import type { Due, Account } from '../../types';
 
 interface ResolveDueModalProps {
   isOpen: boolean;
   onClose: () => void;
   debt: Due | null;
-  person?: Person;
   accounts: Account[];
   onSettled: (toastMessage: string) => void;
 }
@@ -32,7 +31,6 @@ export const ResolveDueModal: React.FC<ResolveDueModalProps> = ({
   isOpen,
   onClose,
   debt,
-  person,
   accounts,
   onSettled,
 }) => {
@@ -86,7 +84,7 @@ export const ResolveDueModal: React.FC<ResolveDueModalProps> = ({
             <div className="flex items-center gap-3 min-w-0">
               <Avatar className="size-9 border border-border/60 shrink-0">
                 <AvatarFallback className="size-9 text-xs font-bold bg-muted text-foreground">
-                  {(debt.personName || person?.name || 'Contact').charAt(0).toUpperCase()}
+                  {(debt.personName || 'Contact').charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col min-w-0">
@@ -94,7 +92,7 @@ export const ResolveDueModal: React.FC<ResolveDueModalProps> = ({
                   Settling With
                 </span>
                 <h4 className="text-sm font-bold text-foreground truncate mt-0.5">
-                  {debt.personName || person?.name || 'Contact'}
+                  {debt.personName || 'Contact'}
                 </h4>
               </div>
             </div>

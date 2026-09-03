@@ -108,9 +108,9 @@ Read Spec §2 (design system), §6 (screen specs), §7 (component hierarchy), §
 - [x] **3.15** `src/components/people/ExistingPeopleList.tsx` — person avatar (color ring + mascot seed), name, radio/checkbox selection.
 - [x] **3.16** `src/components/people/CreateNewPerson.tsx` — name input; auto-generates `avatarSeed` + `colorTheme`.
 - [x] **3.17** `src/components/people/PeopleCombobox.tsx` — shadcn Popover + Command wrapping `ExistingPeopleList` + create action.
-- [x] **3.18** `src/components/owe/OweItem.tsx` — checkbox, label, amount, direction badge (`Pay` / `Receive`), date.
-- [x] **3.19** `src/components/owe/CreateOweModal.tsx` — amount, label, direction toggle, `balanceDeductible` switch, `PeopleCombobox`.
-- [x] **3.20** `src/components/owe/ResolveOweModal.tsx` — `BalanceCardSelector` for settlement account, Done button; on confirm calls `DebtRepository.settleDebt`, shows "Balance updated 👍" toast.
+- [x] **3.18** `src/components/due/DueItem.tsx` (`OweItem` alias) — checkbox, label, amount, direction badge (`Pay` / `Receive`), date.
+- [x] **3.19** `src/components/due/CreateDueModal.tsx` (`CreateOweModal` alias) — amount, label, black `ArrowUpDown` direction toggle with physical row swapping, `balanceDeductible` switch, freeform contact name input with avatar addon.
+- [x] **3.20** `src/components/due/ResolveDueModal.tsx` (`ResolveOweModal` alias) — `BalanceCardSelector` for settlement account, Done button; on confirm calls `DueRepository.settleDebt`, shows toast.
 
 ### Tabs & Pages
 - [x] **3.21** `src/pages/HomeTab.tsx` — `BalancesCardCarousel` + sticky "Transactions" header + `[+ Add New Transaction]` button + `TransactionFeed`.

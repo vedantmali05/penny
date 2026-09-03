@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import { AccountRepository } from './db/AccountRepository';
 import { TransactionRepository } from './db/TransactionRepository';
 import { DueRepository } from './db/DueRepository';
-import { PersonRepository } from './db/PersonRepository';
 
 import { TopHeader } from './components/layout/TopHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
@@ -39,7 +38,6 @@ export function App() {
   const accounts = useLiveQuery(() => AccountRepository.getAccounts()) || [];
   const transactions = useLiveQuery(() => TransactionRepository.getTransactions()) || [];
   const debts = useLiveQuery(() => DueRepository.getUnsettledDebts()) || [];
-  const people = useLiveQuery(() => PersonRepository.getPeople()) || [];
 
   // Seed default data if database is completely empty on first launch
   useEffect(() => {
@@ -70,9 +68,6 @@ export function App() {
           isDefault: false,
         });
 
-        const rahul = await PersonRepository.createPerson('Rahul');
-        await PersonRepository.createPerson('Priya');
-
         // Seed transactions
         await TransactionRepository.addTransaction({
           userId: 'local-user',
@@ -96,7 +91,7 @@ export function App() {
         // Seed owes
         await DueRepository.createDebt({
           userId: 'local-user',
-          personId: rahul.id,
+          personName: 'Rahul',
           label: 'Dinner Split',
           amount: 250,
           remainingAmount: 250,
@@ -182,7 +177,6 @@ export function App() {
                   {(activeTab === 'due' || activeTab === 'owe') && (
                     <DueTab
                       debts={debts}
-                      people={people}
                       accounts={accounts}
                       onPersonCreated={() => { }}
                       onRefresh={() => { }}
@@ -193,7 +187,6 @@ export function App() {
                   {activeTab === 'you' && (
                     <YouTab
                       accounts={accounts}
-                      people={people}
                       onEditAccount={handleEditAccount}
                       onAddAccount={handleAddAccount}
                     />

@@ -19,7 +19,7 @@ Every agent turn must preserve these. They are not enforced by types alone.
 1. **Decoupled balance vs. ledger** — Recording a transaction and mutating a balance are *optionally disjoint*. The GUI exposes a "Record Only" toggle (`mutationType: RECORD_ONLY`) that logs to history without touching any account balance.
 2. **Balance authoritarianism** — A direct balance edit (absolute override via the Balance Edit modal) is ground truth. Never retroactively recalculate or flag discrepancies against it.
 3. **Expression retention** — When the arithmetic prefix is separable from the label (e.g., `25+18+23 Metro`), evaluate to the total (`66`) and store the raw string (`"25+18+23"`) in `rawExpression`. Single-value entries and labels containing operators (e.g., `Oats + Dahi`) produce no `rawExpression`.
-4. **Debt asymmetry** — `OWED_BY_CONTACT` (you lent money) deducts liquid balance on creation unless `balanceDeductible: false`. `OWED_TO_CONTACT` (you owe) never deducts. Settlement always credits back to a user-selected account.
+4. **Due asymmetry** — `OWED_BY_CONTACT` (you lent money) deducts liquid balance on creation unless `balanceDeductible: false`. `OWED_TO_CONTACT` (you owe) never deducts. Settlement always credits back to a user-selected account.
 5. **Offline-first** — Every mutation hits Dexie.js first. The UI never awaits a Supabase response. The sync queue fires opportunistically.
 
 ---

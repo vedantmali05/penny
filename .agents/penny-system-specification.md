@@ -107,30 +107,36 @@ export interface Person {
 }
 
 // ==========================================
-// 4. DEBT / OWE ENTITY (Asymmetric Tracker)
+// 4. DUE / DEBT ENTITY (Asymmetric Counterparty Tracker)
 // ==========================================
-export type DebtDirection = 
+export type DueDirection = 
   | 'OWED_BY_CONTACT'          // You <- Contact (Receive / Lent / /owe)
   | 'OWED_TO_CONTACT';         // You -> Contact (Pay / Borrowed / /iowe)
 
-export type DebtStatus = 'UNSETTLED' | 'SETTLED';
+export type DebtDirection = DueDirection;
 
-export interface Debt {
+export type DueStatus = 'UNSETTLED' | 'SETTLED';
+export type DebtStatus = DueStatus;
+
+export interface Due {
   id: string;                  // Client-generated UUIDv4
   userId: string;
-  personId: string;            // Foreign key to Person
+  personId?: string;           // Optional legacy reference
+  personName?: string;         // Direct freeform contact name string (e.g. "Rahul")
   label: string;               // Description (e.g., "Chai & Snacks", "Cab Split")
-  amount: number;              // Evaluated original debt amount
+  amount: number;              // Evaluated original due amount
   remainingAmount: number;     // Remaining unsettled amount
-  direction: DebtDirection;
+  direction: DueDirection;
   balanceDeductible: boolean;  // True = liquid balance deducted on creation; False = [no deduct]
-  status: DebtStatus;
+  status: DueStatus;
   settlementAccountId?: string;// Account credited/debited upon settlement
   settledAt?: number;          // Timestamp when marked settled
   clientUpdatedAt: number;
   updatedAt?: string;
   isDeleted: boolean;
 }
+
+export type Debt = Due;
 
 // ==========================================
 // 5. LOCAL SYNC QUEUE ENTITY

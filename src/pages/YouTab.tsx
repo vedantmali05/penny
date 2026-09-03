@@ -8,14 +8,14 @@ import type { Account, Person } from '../types';
 
 interface YouTabProps {
   accounts: Account[];
-  people: Person[];
+  people?: Person[];
   onEditAccount: (acc: Account) => void;
   onAddAccount: () => void;
 }
 
 export const YouTab: React.FC<YouTabProps> = ({
   accounts,
-  people,
+  people = [],
   onEditAccount,
   onAddAccount,
 }) => {

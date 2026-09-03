@@ -202,7 +202,6 @@ export const DueTab: React.FC<DueTabProps> = ({
           setDeleteAfterSettleId(null);
         }}
         debt={settlingDebt}
-        person={settlingDebt ? peopleMap.get(settlingDebt.personId || '') : undefined}
         accounts={accounts}
         onSettled={async (msg) => {
           if (deleteAfterSettleId) {
