@@ -1,0 +1,160 @@
+import React, { useState } from 'react';
+import { Plus } from 'lucide-react';
+import { BalancesCardCarousel } from '../components/accounts/BalancesCardCarousel';
+import { TransactionFeed } from '../components/transactions/TransactionFeed';
+import { Button } from '../components/ui/button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs';
+import type { Account, Transaction } from '../types';
+
+interface HomeTabProps {
+  accounts: Account[];
+  transactions: Transaction[];
+  totalBalance: number;
+  onManageAccounts: () => void;
+  onAddAccount: () => void;
+  onEditAccount: (acc: Account) => void;
+  onAddTransaction: () => void;
+  onEditTransaction: (tx: Transaction) => void;
+}
+
+type FeedTab = 'expenses' | 'balance-updates' | 'all';
+
+export const HomeTab: React.FC<HomeTabProps> = ({
+  accounts,
+  transactions,
+  totalBalance,
+  onManageAccounts,
+  onAddAccount,
+  onEditAccount,
+  onAddTransaction,
+  onEditTransaction,
+}) => {
+  const [activeTab, setActiveTab] = useState<FeedTab>('expenses');
+
+  const expensesTx = transactions.filter(
+    (t) => t.mutationType === 'DEBIT' || t.mutationType === 'RECORD_ONLY'
+  );
+  const balanceUpdatesTx = transactions.filter(
+    (t) => t.mutationType === 'TRANSFER' || t.mutationType === 'CREDIT'
+  );
+  const allTx = transactions;
+
+  return (
+    <div className="w-full pb-24 md:pb-8">
+      {/* MOBILE VIEW (< 768px): Single-column stacked stream */}
+      <div className="space-y-6 md:hidden">
+        <section>
+          <BalancesCardCarousel
+            accounts={accounts}
+            totalBalance={totalBalance}
+            onManageClick={onManageAccounts}
+            onAddAccountClick={onAddAccount}
+            onEditAccountClick={onEditAccount}
+          />
+        </section>
+
+        {/* Mobile View Feed Section */}
+        <section className="mt-6 p-4 sm:p-5 rounded-3xl bg-card border border-border/40 shadow-2xs space-y-4">
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
+            <div className="flex items-center justify-between gap-2">
+              <TabsList>
+                <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
+                <TabsTrigger value="all">All</TabsTrigger>
+              </TabsList>
+
+              {activeTab === 'expenses' && (
+                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-3.5 font-medium">
+                  <Plus className="size-4" />
+                  <span>Add Expense</span>
+                </Button>
+              )}
+            </div>
+
+            <TabsContent value="expenses" className="mt-4">
+              <TransactionFeed
+                transactions={expensesTx}
+                accounts={accounts}
+                onEditTransaction={onEditTransaction}
+              />
+            </TabsContent>
+
+            <TabsContent value="balance-updates" className="mt-4">
+              <TransactionFeed
+                transactions={balanceUpdatesTx}
+                accounts={accounts}
+                onEditTransaction={onEditTransaction}
+              />
+            </TabsContent>
+
+            <TabsContent value="all" className="mt-4">
+              <TransactionFeed
+                transactions={allTx}
+                accounts={accounts}
+                onEditTransaction={onEditTransaction}
+              />
+            </TabsContent>
+          </Tabs>
+        </section>
+      </div>
+
+      {/* TABLET & DESKTOP VIEW (>= 768px): 100% Width 2-Column Split Dashboard Pane */}
+      <div className="hidden md:grid md:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-start w-full">
+        {/* Left Pane: Balances & Accounts Grid */}
+        <section className="md:col-span-5 lg:col-span-4 xl:col-span-4 sticky top-[73px] space-y-6">
+          <BalancesCardCarousel
+            accounts={accounts}
+            totalBalance={totalBalance}
+            onManageClick={onManageAccounts}
+            onAddAccountClick={onAddAccount}
+            onEditAccountClick={onEditAccount}
+          />
+        </section>
+
+        {/* Right Pane: Tabbed Feed Stream wrapped in opaque card */}
+        <section className="md:col-span-7 lg:col-span-8 xl:col-span-8 p-5 sm:p-6 rounded-3xl bg-card border border-border/40 shadow-2xs min-w-0">
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
+            <div className="flex items-center justify-between gap-4">
+              <TabsList>
+                <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
+                <TabsTrigger value="all">All</TabsTrigger>
+              </TabsList>
+
+              {activeTab === 'expenses' && (
+                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-3.5 font-medium">
+                  <Plus className="size-4" />
+                  <span>Add Expense</span>
+                </Button>
+              )}
+            </div>
+
+            <TabsContent value="expenses" className="mt-4">
+              <TransactionFeed
+                transactions={expensesTx}
+                accounts={accounts}
+                onEditTransaction={onEditTransaction}
+              />
+            </TabsContent>
+
+            <TabsContent value="balance-updates" className="mt-4">
+              <TransactionFeed
+                transactions={balanceUpdatesTx}
+                accounts={accounts}
+                onEditTransaction={onEditTransaction}
+              />
+            </TabsContent>
+
+            <TabsContent value="all" className="mt-4">
+              <TransactionFeed
+                transactions={allTx}
+                accounts={accounts}
+                onEditTransaction={onEditTransaction}
+              />
+            </TabsContent>
+          </Tabs>
+        </section>
+      </div>
+    </div>
+  );
+};

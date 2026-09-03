@@ -1,0 +1,122 @@
+import React from 'react';
+import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator } from 'lucide-react';
+import { formatCurrency, formatTime } from '../../lib/utils';
+import { Badge } from '../ui/badge';
+import type { Transaction } from '../../types';
+
+interface TransactionItemProps {
+  transaction: Transaction;
+  accountName?: string;
+  onEdit?: () => void;
+}
+
+const cleanAccountName = (name?: string) => {
+  if (!name) return '';
+  return name.replace(/\s+Bank$/i, '').trim();
+};
+
+export const TransactionItem: React.FC<TransactionItemProps> = ({
+  transaction,
+  accountName,
+  onEdit,
+}) => {
+  const isCredit = transaction.mutationType === 'CREDIT';
+  const isTransfer = transaction.mutationType === 'TRANSFER';
+  const isRecordOnly = transaction.mutationType === 'RECORD_ONLY';
+
+  const displayLabel = isTransfer ? 'Transfer' : transaction.label;
+
+  return (
+    <div
+      onClick={onEdit}
+      className="group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-secondary/60 hover:bg-secondary/90 border border-border/40 transition-all cursor-pointer"
+    >
+      {/* Left side: Icon + Title & Metadata */}
+      <div className="flex items-center gap-3 min-w-0">
+        <div
+          className={`flex size-9 items-center justify-center rounded-lg border shrink-0 ${
+            isTransfer
+              ? 'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400'
+              : isCredit
+              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+              : isRecordOnly
+              ? 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400'
+              : 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
+          }`}
+        >
+          {isTransfer ? (
+            <ArrowLeftRight className="size-4" />
+          ) : isRecordOnly ? (
+            <ScrollText className="size-4" />
+          ) : isCredit ? (
+            <ArrowDownLeft className="size-4" />
+          ) : (
+            <ArrowUpRight className="size-4" />
+          )}
+        </div>
+
+        <div className="flex flex-col min-w-0 text-left">
+          <div className="flex items-center gap-2">
+            <h4 className="font-semibold text-sm text-foreground truncate leading-none">
+              {displayLabel}
+            </h4>
+            {isRecordOnly && (
+              <Badge variant="record-only">
+                Record Only
+              </Badge>
+            )}
+          </div>
+
+          <div className="flex items-center flex-wrap gap-1.5 mt-1.5 text-xs text-muted-foreground">
+            <span className="text-[11px] font-medium">{formatTime(transaction.timestamp)}</span>
+            
+            {transaction.metadata?.fromAccountName && transaction.metadata?.toAccountName ? (
+              <Badge variant="outline" className="flex items-center gap-1">
+                <Tag className="size-2.5 text-muted-foreground" />
+                <span>@{cleanAccountName(transaction.metadata.fromAccountName)}</span>
+                <ArrowRight className="size-2.5 text-muted-foreground" />
+                <span>@{cleanAccountName(transaction.metadata.toAccountName)}</span>
+              </Badge>
+            ) : accountName ? (
+              <Badge variant="outline">
+                <Tag className="size-2.5" /> @{cleanAccountName(accountName)}
+              </Badge>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {/* Right side: Amount + Expression below Amount */}
+      <div className="flex flex-col items-end shrink-0 ml-3">
+        <p
+          className={`font-semibold text-sm sm:text-base tabular-nums text-right ${
+            isTransfer
+              ? 'text-blue-600 dark:text-blue-400'
+              : isCredit
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : isRecordOnly
+              ? 'text-muted-foreground italic'
+              : 'text-foreground'
+          }`}
+        >
+          {isTransfer
+            ? ''
+            : isCredit
+            ? '+'
+            : isRecordOnly
+            ? ''
+            : '-'}
+          {formatCurrency(transaction.amount)}
+        </p>
+
+        {/* Expression displayed right below the amount */}
+        {transaction.rawExpression && (
+          <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-muted-foreground/80 bg-muted/40 px-1.5 py-0.5 rounded border border-border/40 mt-1">
+            <Calculator className="size-2.5 opacity-70" />
+            {transaction.rawExpression}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};
