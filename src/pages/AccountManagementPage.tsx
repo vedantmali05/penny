@@ -27,7 +27,7 @@ import { CreditBalanceModal } from '../components/accounts/CreditBalanceModal';
 import { TransferMoneyModal } from '../components/accounts/TransferMoneyModal';
 import { DeleteAccountModal } from '../components/accounts/DeleteAccountModal';
 import { TransactionFeed } from '../components/transactions/TransactionFeed';
-import { formatCurrency, cn } from '../lib/utils';
+import { cn } from '../lib/utils';
 import type { Account, AccountPresetType, Transaction } from '../types';
 
 interface AccountManagementPageProps {
@@ -207,31 +207,20 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
           )}
         >
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Field 1: Large Inline Account Title Input (Acts as Header) */}
-            <div className="space-y-2 pb-1 border-b border-border/40">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-wider shrink-0">
-                  {selectedPreset.label}
-                </span>
-                {currentAccount && (
-                  <span className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg shrink-0">
-                    Current: {formatCurrency(currentAccount.currentBalance)}
-                  </span>
-                )}
-              </div>
-
-              <div className="relative">
-                <input
-                  id="page-acc-name"
-                  type="text"
-                  required
-                  placeholder="Account Name..."
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full text-2xl sm:text-3xl font-serif font-semibold text-foreground bg-transparent border-b-2 border-transparent hover:border-border/60 focus:border-primary focus:outline-none px-0 py-1 transition-all placeholder:text-muted-foreground/40 cursor-text"
-                  title="Click to edit account name"
-                />
-              </div>
+            {/* Field 1: Balance Name */}
+            <div className="space-y-1.5">
+              <Label htmlFor="page-acc-name" className="text-xs font-semibold">
+                Balance Name
+              </Label>
+              <Input
+                id="page-acc-name"
+                type="text"
+                required
+                placeholder="e.g. HDFC Bank, Cash, PhonePe"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-11 rounded-xl text-xs sm:text-sm font-semibold px-3.5"
+              />
             </div>
 
             {/* Field 2: Balance Type Dropdown */}
