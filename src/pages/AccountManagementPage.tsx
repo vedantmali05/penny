@@ -38,7 +38,7 @@ interface AccountManagementPageProps {
   onEditTransaction: (tx: Transaction) => void;
 }
 
-type FilterTab = 'all' | 'credits' | 'transfers' | 'expenses';
+type FilterTab = 'balance_updates' | 'expenses' | 'all';
 
 export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   accounts,
@@ -64,7 +64,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   const [type, setType] = useState<AccountPresetType>('CASH');
   const [balance, setBalance] = useState('');
   const [isDefault, setIsDefault] = useState(false);
-  const [filterTab, setFilterTab] = useState<FilterTab>('all');
+  const [filterTab, setFilterTab] = useState<FilterTab>('balance_updates');
 
   // Sub-modal states
   const [isCreditOpen, setIsCreditOpen] = useState(false);
@@ -100,11 +100,10 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
 
   // Derived filtered transactions by tab
   const filteredTransactions = useMemo(() => {
-    if (filterTab === 'credits') {
-      return accountTransactions.filter((t) => t.mutationType === 'CREDIT');
-    }
-    if (filterTab === 'transfers') {
-      return accountTransactions.filter((t) => t.mutationType === 'TRANSFER');
+    if (filterTab === 'balance_updates') {
+      return accountTransactions.filter(
+        (t) => t.mutationType === 'CREDIT' || t.mutationType === 'TRANSFER'
+      );
     }
     if (filterTab === 'expenses') {
       return accountTransactions.filter(
@@ -124,12 +123,11 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   const selectedPreset = presets.find((p) => p.type === type) || presets[0];
   const hasMultipleAccounts = accounts.length > 1;
 
-  const creditsCount = useMemo(
-    () => accountTransactions.filter((t) => t.mutationType === 'CREDIT').length,
-    [accountTransactions]
-  );
-  const transfersCount = useMemo(
-    () => accountTransactions.filter((t) => t.mutationType === 'TRANSFER').length,
+  const balanceUpdatesCount = useMemo(
+    () =>
+      accountTransactions.filter(
+        (t) => t.mutationType === 'CREDIT' || t.mutationType === 'TRANSFER'
+      ).length,
     [accountTransactions]
   );
   const expensesCount = useMemo(
@@ -387,39 +385,15 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
             <div className="inline-flex items-center p-1 rounded-xl bg-muted/60 text-xs font-medium">
               <button
                 type="button"
-                onClick={() => setFilterTab('all')}
+                onClick={() => setFilterTab('balance_updates')}
                 className={cn(
                   'px-3 py-1 rounded-lg transition-all cursor-pointer',
-                  filterTab === 'all'
+                  filterTab === 'balance_updates'
                     ? 'bg-foreground text-background shadow-xs font-semibold'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                All ({accountTransactions.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterTab('credits')}
-                className={cn(
-                  'px-3 py-1 rounded-lg transition-all cursor-pointer',
-                  filterTab === 'credits'
-                    ? 'bg-foreground text-background shadow-xs font-semibold'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                Credits ({creditsCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterTab('transfers')}
-                className={cn(
-                  'px-3 py-1 rounded-lg transition-all cursor-pointer',
-                  filterTab === 'transfers'
-                    ? 'bg-foreground text-background shadow-xs font-semibold'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                Transfers ({transfersCount})
+                Balance Updates ({balanceUpdatesCount})
               </button>
               <button
                 type="button"
@@ -432,6 +406,18 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
                 )}
               >
                 Expenses ({expensesCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterTab('all')}
+                className={cn(
+                  'px-3 py-1 rounded-lg transition-all cursor-pointer',
+                  filterTab === 'all'
+                    ? 'bg-foreground text-background shadow-xs font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                All ({accountTransactions.length})
               </button>
             </div>
 
