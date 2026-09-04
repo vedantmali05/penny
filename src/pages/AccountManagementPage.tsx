@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useForm, Controller } from 'react-hook-form';
 import {
   Check,
   Landmark,
@@ -10,6 +11,7 @@ import {
   ArrowLeftRight,
   ArrowDownLeft,
   Trash2,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -39,6 +41,13 @@ interface AccountManagementPageProps {
 
 type FilterTab = 'balance_updates' | 'expenses' | 'all';
 
+interface BalanceFormData {
+  name: string;
+  type: AccountPresetType;
+  balance: string;
+  isDefault: boolean;
+}
+
 export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   accounts,
   transactions,
@@ -56,13 +65,9 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
     [accountId]
   );
 
-  // Form state
+  // Form & UI state
   const [loadedAccountId, setLoadedAccountId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<'edit' | 'history'>('edit');
-  const [name, setName] = useState('');
-  const [type, setType] = useState<AccountPresetType>('CASH');
-  const [balance, setBalance] = useState('');
-  const [isDefault, setIsDefault] = useState(false);
   const [filterTab, setFilterTab] = useState<FilterTab>('balance_updates');
 
   // Sub-modal states
@@ -70,21 +75,55 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    watch,
+    formState: { isDirty },
+  } = useForm<BalanceFormData>({
+    defaultValues: {
+      name: '',
+      type: 'CASH',
+      balance: '',
+      isDefault: false,
+    },
+  });
+
   useEffect(() => {
     if (isNewMode) {
-      setName('');
-      setType('CASH');
-      setBalance('');
-      setIsDefault(accounts.length === 0);
-      setLoadedAccountId('new');
-    } else if (currentAccount && currentAccount.id !== loadedAccountId) {
-      setName(currentAccount.name);
-      setType(currentAccount.type);
-      setBalance(currentAccount.currentBalance.toString());
-      setIsDefault(currentAccount.isDefault);
+      if (loadedAccountId !== 'new') {
+        reset({
+          name: '',
+          type: 'CASH',
+          balance: '',
+          isDefault: accounts.length === 0,
+        });
+        setLoadedAccountId('new');
+      }
+    } else if (currentAccount) {
+      reset({
+        name: currentAccount.name,
+        type: currentAccount.type,
+        balance: currentAccount.currentBalance.toString(),
+        isDefault: currentAccount.isDefault,
+      });
       setLoadedAccountId(currentAccount.id);
     }
-  }, [currentAccount, accountId, isNewMode, accounts.length, loadedAccountId]);
+  }, [
+    currentAccount?.id,
+    currentAccount?.currentBalance,
+    currentAccount?.name,
+    currentAccount?.type,
+    currentAccount?.isDefault,
+    isNewMode,
+    accounts.length,
+    loadedAccountId,
+    reset,
+  ]);
+
+  const selectedType = watch('type');
 
   // Filter transactions for this specific account
   const accountTransactions = useMemo(() => {
@@ -119,7 +158,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
     { type: 'CUSTOM', label: 'Other', icon: <PiggyBank className="size-4" /> },
   ];
 
-  const selectedPreset = presets.find((p) => p.type === type) || presets[0];
+  const selectedPreset = presets.find((p) => p.type === selectedType) || presets[0];
   const hasMultipleAccounts = accounts.length > 1;
 
   const balanceUpdatesCount = useMemo(
@@ -137,25 +176,24 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
     [accountTransactions]
   );
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const numBalance = parseFloat(balance) || 0;
+  const onSubmit = async (data: BalanceFormData) => {
+    const numBalance = parseFloat(data.balance) || 0;
 
     if (currentAccount) {
       await AccountRepository.setBalance(currentAccount.id, numBalance);
       await AccountRepository.updateAccount(currentAccount.id, {
-        name,
-        type,
-        isDefault,
+        name: data.name,
+        type: data.type,
+        isDefault: data.isDefault,
       });
       onSaved('Balance updated');
     } else {
       const created = await AccountRepository.createAccount({
         userId: 'local-user',
-        name: name || 'New Balance',
-        type,
+        name: data.name || 'New Balance',
+        type: data.type,
         currentBalance: numBalance,
-        isDefault,
+        isDefault: data.isDefault,
       });
       onSaved('Balance created');
       navigate(`/accounts/${created.id}`, { replace: true });
@@ -206,7 +244,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
             currentAccount && mobileTab !== 'edit' && 'hidden md:block'
           )}
         >
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             {/* Field 1: Balance Name */}
             <div className="space-y-1.5">
               <Label htmlFor="page-acc-name" className="text-xs font-semibold">
@@ -215,10 +253,8 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
               <Input
                 id="page-acc-name"
                 type="text"
-                required
                 placeholder="e.g. HDFC Bank, Cash, PhonePe"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                {...register('name', { required: true })}
                 className="h-11 rounded-xl text-xs sm:text-sm font-semibold px-3.5"
               />
             </div>
@@ -228,40 +264,46 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
               <Label htmlFor="page-acc-type" className="text-xs font-semibold">
                 Balance Type
               </Label>
-              <Select
-                value={type}
-                onValueChange={(val: string | null) => val && setType(val as AccountPresetType)}
-              >
-                <SelectTrigger id="page-acc-type">
-                  <SelectValue placeholder="Select balance type...">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="p-1 rounded-md bg-muted shrink-0 text-muted-foreground">
-                        {selectedPreset.icon}
-                      </div>
-                      <span className="font-semibold">{selectedPreset.label}</span>
-                    </div>
-                  </SelectValue>
-                </SelectTrigger>
-
-                <SelectContent align="start" className="w-[var(--anchor-width)]">
-                  {presets.map((p) => (
-                    <SelectItem key={p.type} value={p.type}>
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="p-1 rounded-md bg-muted shrink-0 text-muted-foreground">
-                          {p.icon}
+              <Controller
+                name="type"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={(val: string | null) => val && field.onChange(val as AccountPresetType)}
+                  >
+                    <SelectTrigger id="page-acc-type">
+                      <SelectValue placeholder="Select balance type...">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="p-1 rounded-md bg-muted shrink-0 text-muted-foreground">
+                            {selectedPreset.icon}
+                          </div>
+                          <span className="font-semibold">{selectedPreset.label}</span>
                         </div>
-                        <span className="font-medium">{p.label}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                      </SelectValue>
+                    </SelectTrigger>
+
+                    <SelectContent align="start" className="w-[var(--anchor-width)]">
+                      {presets.map((p) => (
+                        <SelectItem key={p.type} value={p.type}>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="p-1 rounded-md bg-muted shrink-0 text-muted-foreground">
+                              {p.icon}
+                            </div>
+                            <span className="font-medium">{p.label}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
-            {/* Field 3: Absolute Balance Input (Ground Truth) */}
+            {/* Field 3: Absolute Balance Input  */}
             <div className="space-y-1.5">
               <Label htmlFor="page-acc-balance" className="text-xs font-semibold">
-                {currentAccount ? 'Set Absolute Balance (Ground Truth)' : 'Initial Balance'}
+                {currentAccount ? 'Set Absolute Balance' : 'Initial Balance'}
               </Label>
               <div className="relative flex items-center">
                 <span className="absolute left-3.5 text-muted-foreground font-bold select-none text-base sm:text-lg pointer-events-none">
@@ -271,58 +313,82 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
                   id="page-acc-balance"
                   type="number"
                   step="0.01"
-                  required
                   placeholder="0.00"
-                  value={balance}
-                  onChange={(e) => setBalance(e.target.value)}
+                  {...register('balance', { required: true })}
                   className="pl-9 pr-4 text-right font-bold tabular-nums text-lg sm:text-xl h-11 rounded-xl"
                 />
               </div>
-
-              {/* Default Balance Switch Row */}
-              <div className="flex items-center justify-between gap-3 pt-3">
-                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-foreground cursor-pointer select-none">
-                  <Switch
-                    checked={isDefault}
-                    onCheckedChange={(checked) => setIsDefault(checked)}
-                  />
-                  <span>Default Balance</span>
-                </label>
-              </div>
             </div>
 
-            {/* Footer Buttons Bar */}
-            <div className="flex items-center justify-between pt-4 border-t border-border/40">
-              {currentAccount ? (
+            {/* 1. Default Balance Row Tile */}
+            <div className="flex items-center justify-between p-3.5 rounded-xl border border-border/70 bg-card">
+              <div className="space-y-0.5 select-none">
+                <div className="text-xs sm:text-sm font-semibold text-foreground">
+                  Default Balance
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Use as your primary balance for new transactions
+                </div>
+              </div>
+              <Controller
+                name="isDefault"
+                control={control}
+                render={({ field }) => (
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={(checked) => {
+                      field.onChange(checked);
+                      if (currentAccount) {
+                        AccountRepository.updateAccount(currentAccount.id, { isDefault: checked });
+                        onSaved(checked ? 'Set as default balance' : 'Removed as default balance');
+                      }
+                    }}
+                  />
+                )}
+              />
+            </div>
+
+            {/* 2. Cancel + Save Changes Row */}
+            <div className="flex items-center justify-between w-full pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate(-1)}
+                className="h-10 px-4 text-sm font-semibold rounded-xl cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={!isDirty}
+                className="h-10 px-5 text-sm font-bold gap-2 rounded-xl shadow-sm bg-foreground text-background hover:bg-foreground/90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Check className="size-4" />
+                <span>Save Balance</span>
+              </Button>
+            </div>
+
+            {/* 3. Leaving space ... Delete Button Tile */}
+            {currentAccount && (
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => setIsDeleteOpen(true)}
-                  className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1.5 font-medium transition-colors cursor-pointer px-2.5 py-1.5 rounded-lg hover:bg-destructive/10"
+                  className="w-full flex items-center justify-between p-3.5 rounded-xl border border-destructive/25 bg-destructive/5 hover:bg-destructive/10 text-destructive transition-all cursor-pointer group"
                 >
-                  <Trash2 className="size-4" />
-                  <span>Delete Balance</span>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-destructive/10 text-destructive shrink-0">
+                      <Trash2 className="size-4" />
+                    </div>
+                    <div className="text-left">
+                      <div className="text-xs sm:text-sm font-semibold text-destructive">Delete Balance</div>
+                      <div className="text-[11px] text-destructive/70">Remove or reallocate this balance</div>
+                    </div>
+                  </div>
+                  <ChevronRight className="size-4 text-destructive/70 group-hover:translate-x-0.5 transition-transform shrink-0" />
                 </button>
-              ) : (
-                <div />
-              )}
-              <div className="flex items-center gap-2.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate(-1)}
-                  className="h-10 px-4 text-sm font-semibold rounded-xl cursor-pointer"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="h-10 px-5 text-sm font-bold gap-2 rounded-xl shadow-sm bg-foreground text-background hover:bg-foreground/90 cursor-pointer"
-                >
-                  <Check className="size-4" />
-                  <span>Save Balance</span>
-                </Button>
               </div>
-            </div>
+            )}
           </form>
         </div>
 
@@ -417,8 +483,17 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
             isOpen={isCreditOpen}
             onClose={() => setIsCreditOpen(false)}
             account={currentAccount}
-            onCredited={(msg) => {
+            onCredited={async (msg) => {
               onSaved(msg);
+              const updated = await AccountRepository.getById(currentAccount.id);
+              if (updated) {
+                reset({
+                  name: updated.name,
+                  type: updated.type,
+                  balance: updated.currentBalance.toString(),
+                  isDefault: updated.isDefault,
+                });
+              }
             }}
           />
 
@@ -427,8 +502,17 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
             onClose={() => setIsTransferOpen(false)}
             sourceAccount={currentAccount}
             accounts={accounts}
-            onTransferred={(msg) => {
+            onTransferred={async (msg) => {
               onSaved(msg);
+              const updated = await AccountRepository.getById(currentAccount.id);
+              if (updated) {
+                reset({
+                  name: updated.name,
+                  type: updated.type,
+                  balance: updated.currentBalance.toString(),
+                  isDefault: updated.isDefault,
+                });
+              }
             }}
           />
 

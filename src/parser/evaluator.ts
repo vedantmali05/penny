@@ -217,3 +217,24 @@ export function evaluateExpression(input: string): ParsedExpression {
   };
 }
 
+/**
+ * Parses raw user input containing single, comma-separated, or newline-separated expressions
+ * into an array of distinct ParsedExpression objects.
+ */
+export function parseMultiExpression(input: string): ParsedExpression[] {
+  const trimmedInput = input.trim();
+  if (!trimmedInput) return [];
+
+  const rawItems = input.split(/[\n,]+/);
+  const results: ParsedExpression[] = [];
+
+  for (const rawItem of rawItems) {
+    const itemTrimmed = rawItem.trim();
+    if (itemTrimmed.length > 0) {
+      results.push(evaluateExpression(itemTrimmed));
+    }
+  }
+
+  return results;
+}
+

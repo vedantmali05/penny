@@ -6,15 +6,33 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
-function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
+const inputGroupVariants = cva(
+  "group/input-group relative flex w-full min-w-0 items-center rounded-xl border border-border/70 bg-secondary/70 transition-all outline-none hover:bg-secondary/90 hover:border-border has-disabled:bg-muted/20 has-disabled:opacity-50 has-[[data-slot=input-group-control]:focus-visible]:bg-background has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:bg-secondary/50 dark:hover:bg-secondary/70 dark:has-[[data-slot=input-group-control]:focus-visible]:bg-background",
+  {
+    variants: {
+      size: {
+        default: "h-11",
+        sm: "h-9 text-xs rounded-lg",
+        lg: "h-12 text-base rounded-xl",
+      },
+    },
+    defaultVariants: {
+      size: "default",
+    },
+  }
+)
+
+export interface InputGroupProps
+  extends React.ComponentProps<"div">,
+    VariantProps<typeof inputGroupVariants> {}
+
+function InputGroup({ className, size, ...props }: InputGroupProps) {
   return (
     <div
       data-slot="input-group"
+      data-size={size}
       role="group"
-      className={cn(
-        "group/input-group relative flex h-11 w-full min-w-0 items-center rounded-xl border border-border/70 bg-secondary/70 transition-all outline-none hover:bg-secondary/90 hover:border-border has-disabled:bg-muted/20 has-disabled:opacity-50 has-[[data-slot=input-group-control]:focus-visible]:bg-background has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:bg-secondary/50 dark:hover:bg-secondary/70 dark:has-[[data-slot=input-group-control]:focus-visible]:bg-background",
-        className
-      )}
+      className={cn(inputGroupVariants({ size }), className)}
       {...props}
     />
   )

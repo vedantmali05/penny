@@ -30,9 +30,11 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   return (
     <div
       onClick={isEditable ? onEdit : undefined}
-      className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-secondary/60 border border-border/40 transition-all ${
-        isEditable ? 'hover:bg-secondary/90 cursor-pointer' : 'cursor-default'
-      }`}
+      className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl transition-all ${
+        isRecordOnly
+          ? 'bg-muted/25 border border-dashed border-border/70 hover:bg-muted/45 hover:border-border'
+          : 'bg-secondary/60 border border-border/40 hover:bg-secondary/90'
+      } ${isEditable ? 'cursor-pointer' : 'cursor-default'}`}
     >
       {/* Left side: Icon + Title & Metadata */}
       <div className="flex items-center gap-3 min-w-0">
@@ -63,11 +65,6 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             <h4 className="font-semibold text-sm text-foreground truncate leading-none">
               {displayLabel}
             </h4>
-            {isRecordOnly && (
-              <Badge variant="record-only">
-                Record Only
-              </Badge>
-            )}
           </div>
 
           <div className="flex items-center flex-wrap gap-1.5 mt-1.5 text-xs text-muted-foreground">
@@ -85,6 +82,12 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                 <Tag className="size-2.5" /> @{cleanAccountName(accountName)}
               </Badge>
             ) : null}
+
+            {isRecordOnly && (
+              <Badge variant="record-only">
+                Record Only
+              </Badge>
+            )}
           </div>
         </div>
       </div>

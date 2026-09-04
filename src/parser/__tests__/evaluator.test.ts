@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateExpression, evaluateMath } from '../evaluator';
+import { evaluateExpression, evaluateMath, parseMultiExpression } from '../evaluator';
 import { buildMutationIntent, matchAccount, calculateDiceCoefficient } from '../intentMapper';
 import { parseBatch, isDateHeader } from '../batchParser';
 import type { Account } from '../../types';
@@ -77,6 +77,38 @@ describe('Parser & Evaluator Engine (Phase 2)', () => {
       expect(res.rawExpression).toBeUndefined();
       expect(res.label).toBe('');
       expect(res.hasValidLabel).toBe(false);
+    });
+  });
+
+  describe('parseMultiExpression', () => {
+    it('parses single expression into 1 item', () => {
+      const results = parseMultiExpression('25+18+23 Metro @Bank');
+      expect(results.length).toBe(1);
+      expect(results[0].amount).toBe(66);
+      expect(results[0].label).toBe('Metro');
+    });
+
+    it('parses comma-separated expressions into distinct items', () => {
+      const results = parseMultiExpression('25+18+23 Metro @Bank, 100 Coffee, 15 Chai @Cash');
+      expect(results.length).toBe(3);
+      expect(results[0].amount).toBe(66);
+      expect(results[0].label).toBe('Metro');
+      expect(results[1].amount).toBe(100);
+      expect(results[1].label).toBe('Coffee');
+      expect(results[2].amount).toBe(15);
+      expect(results[2].label).toBe('Chai');
+      expect(results[2].accountTag).toBe('Cash');
+    });
+
+    it('parses newline-separated expressions into distinct items', () => {
+      const results = parseMultiExpression('500 Petrol\n170 Oats + Dahi\n30 3 Kitkats');
+      expect(results.length).toBe(3);
+      expect(results[0].amount).toBe(500);
+      expect(results[0].label).toBe('Petrol');
+      expect(results[1].amount).toBe(170);
+      expect(results[1].label).toBe('Oats + Dahi');
+      expect(results[2].amount).toBe(30);
+      expect(results[2].label).toBe('3 Kitkats');
     });
   });
 

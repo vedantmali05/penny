@@ -1,12 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { Check, Landmark, Banknote, Wallet, PiggyBank, ArrowLeftRight, ArrowDownLeft, Trash2 } from 'lucide-react';
+import { useForm, Controller } from 'react-hook-form';
+import {
+  Check,
+  Landmark,
+  Banknote,
+  Wallet,
+  PiggyBank,
+  ArrowLeftRight,
+  ArrowDownLeft,
+  Trash2,
+  ChevronRight,
+} from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogBody,
-  DialogFooter,
 } from '../ui/dialog';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -33,6 +43,13 @@ interface BalanceEditModalProps {
   onSaved: (message?: string) => void;
 }
 
+interface BalanceFormData {
+  name: string;
+  type: AccountPresetType;
+  balance: string;
+  isDefault: boolean;
+}
+
 export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
   isOpen,
   onClose,
@@ -40,52 +57,84 @@ export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
   accounts = [],
   onSaved,
 }) => {
-  const [name, setName] = useState('');
-  const [type, setType] = useState<AccountPresetType>('CASH');
-  const [balance, setBalance] = useState('');
-  const [isDefault, setIsDefault] = useState(false);
-
   // Sub-modal states
   const [isCreditOpen, setIsCreditOpen] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDefaultState, setIsDefaultState] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    watch,
+    setValue,
+    formState: { isDirty },
+  } = useForm<BalanceFormData>({
+    defaultValues: {
+      name: '',
+      type: 'CASH',
+      balance: '',
+      isDefault: false,
+    },
+  });
 
   useEffect(() => {
-    if (editingAccount) {
-      setName(editingAccount.name);
-      setType(editingAccount.type);
-      setBalance(editingAccount.currentBalance.toString());
-      setIsDefault(editingAccount.isDefault);
-    } else {
-      setName('');
-      setType('CASH');
-      setBalance('');
-      setIsDefault(false);
+    if (isOpen) {
+      const defaultVal = editingAccount ? editingAccount.isDefault : false;
+      setIsDefaultState(defaultVal);
+      reset({
+        name: editingAccount ? editingAccount.name : '',
+        type: editingAccount ? editingAccount.type : 'CASH',
+        balance: editingAccount ? editingAccount.currentBalance.toString() : '',
+        isDefault: defaultVal,
+      });
     }
-  }, [editingAccount, isOpen]);
+  }, [
+    editingAccount?.id,
+    editingAccount?.currentBalance,
+    editingAccount?.name,
+    editingAccount?.type,
+    editingAccount?.isDefault,
+    isOpen,
+    reset,
+  ]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const numBalance = parseFloat(balance) || 0;
+  const selectedType = watch('type');
+
+  const handleDefaultToggle = async (checked: boolean) => {
+    setIsDefaultState(checked);
+    setValue('isDefault', checked);
+    if (editingAccount) {
+      await AccountRepository.updateAccount(editingAccount.id, { isDefault: checked });
+      onSaved(checked ? 'Set as default balance' : 'Removed as default balance');
+    }
+  };
+
+  const onSubmit = async (data: BalanceFormData) => {
+    const numBalance = parseFloat(data.balance) || 0;
 
     if (editingAccount) {
       await AccountRepository.setBalance(editingAccount.id, numBalance);
-      if (name !== editingAccount.name || type !== editingAccount.type || isDefault !== editingAccount.isDefault) {
+      if (
+        data.name !== editingAccount.name ||
+        data.type !== editingAccount.type
+      ) {
         const accs = await AccountRepository.getAccounts();
         const target = accs.find((a) => a.id === editingAccount.id);
         if (target) {
-          target.name = name;
-          target.type = type;
-          target.isDefault = isDefault;
+          target.name = data.name;
+          target.type = data.type;
         }
       }
     } else {
       await AccountRepository.createAccount({
         userId: 'local-user',
-        name: name || 'New Balance',
-        type,
+        name: data.name || 'New Balance',
+        type: data.type,
         currentBalance: numBalance,
-        isDefault,
+        isDefault: isDefaultState,
       });
     }
 
@@ -100,7 +149,7 @@ export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
     { type: 'CUSTOM', label: 'Other', icon: <PiggyBank className="size-4" /> },
   ];
 
-  const selectedPreset = presets.find((p) => p.type === type) || presets[0];
+  const selectedPreset = presets.find((p) => p.type === selectedType) || presets[0];
   const hasMultipleAccounts = accounts.length > 1;
 
   return (
@@ -113,8 +162,8 @@ export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-            <DialogBody>
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
+            <DialogBody className="space-y-5 pb-6">
               {/* Field 1: Balance Name */}
               <div className="space-y-1.5">
                 <Label htmlFor="acc-name" className="text-xs font-semibold">
@@ -123,10 +172,8 @@ export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
                 <Input
                   id="acc-name"
                   type="text"
-                  required
                   placeholder="e.g. HDFC Bank, Cash, PhonePe"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  {...register('name', { required: true })}
                   className="h-11 rounded-xl text-xs sm:text-sm font-semibold px-3.5"
                 />
               </div>
@@ -136,73 +183,57 @@ export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
                 <Label htmlFor="acc-type" className="text-xs font-semibold">
                   Balance Type
                 </Label>
-                <Select value={type} onValueChange={(val: string | null) => val && setType(val as AccountPresetType)}>
-                  <SelectTrigger id="acc-type">
-                    <SelectValue placeholder="Select balance type...">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="p-1 rounded-md bg-muted shrink-0 text-muted-foreground">
-                          {selectedPreset.icon}
-                        </div>
-                        <span className="font-semibold">{selectedPreset.label}</span>
-                      </div>
-                    </SelectValue>
-                  </SelectTrigger>
-
-                  <SelectContent align="start" className="w-[var(--anchor-width)]">
-                    {presets.map((p) => (
-                      <SelectItem key={p.type} value={p.type}>
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="p-1 rounded-md bg-muted shrink-0 text-muted-foreground">
-                            {p.icon}
+                <Controller
+                  name="type"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={(val: string | null) => val && field.onChange(val as AccountPresetType)}
+                    >
+                      <SelectTrigger id="acc-type">
+                        <SelectValue placeholder="Select balance type...">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="p-1 rounded-md bg-muted shrink-0 text-muted-foreground">
+                              {selectedPreset.icon}
+                            </div>
+                            <span className="font-semibold">{selectedPreset.label}</span>
                           </div>
-                          <span className="font-medium">{p.label}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                        </SelectValue>
+                      </SelectTrigger>
+
+                      <SelectContent align="start" className="w-[var(--anchor-width)]">
+                        {presets.map((p) => (
+                          <SelectItem key={p.type} value={p.type}>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="p-1 rounded-md bg-muted shrink-0 text-muted-foreground">
+                                {p.icon}
+                              </div>
+                              <span className="font-medium">{p.label}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
 
               {/* Absolute Balance Input */}
               <div className="space-y-1.5">
-                <Label htmlFor="acc-balance" className="text-xs font-semibold">
-                  {editingAccount ? 'Set Absolute Balance (Ground Truth)' : 'Initial Balance'}
-                </Label>
-                <div className="relative flex items-center">
-                  <span className="absolute left-3.5 text-muted-foreground font-bold select-none text-base sm:text-lg pointer-events-none">
-                    ₹
-                  </span>
-                  <Input
-                    id="acc-balance"
-                    type="number"
-                    step="0.01"
-                    required
-                    placeholder="0.00"
-                    value={balance}
-                    onChange={(e) => setBalance(e.target.value)}
-                    className="pl-9 pr-4 text-right font-bold tabular-nums text-lg sm:text-xl h-11 rounded-xl"
-                  />
-                </div>
-
-                {/* Compact Row: Default Account Switch (Left) + Credit & Transfer Buttons (Right) */}
-                <div className="flex items-center justify-between gap-3 pt-3">
-                  <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-foreground cursor-pointer select-none">
-                    <Switch
-                      checked={isDefault}
-                      onCheckedChange={(checked) => setIsDefault(checked)}
-                    />
-                    <span>Default Balance</span>
-                  </label>
-
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="acc-balance" className="text-xs font-semibold">
+                    {editingAccount ? 'Set Absolute Balance' : 'Initial Balance'}
+                  </Label>
                   {editingAccount && (
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                       <Button
                         type="button"
                         variant="outline"
                         onClick={() => setIsCreditOpen(true)}
-                        className="h-10 px-4 sm:px-5 gap-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-bold transition-all cursor-pointer border-emerald-500/35 hover:border-emerald-500/60 shadow-2xs hover:shadow-xs active:scale-95"
+                        className="h-8 px-3 gap-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-all cursor-pointer border-emerald-500/35 shadow-2xs active:scale-95"
                       >
-                        <ArrowDownLeft className="size-4 text-emerald-600 dark:text-emerald-400 stroke-[2.25]" />
+                        <ArrowDownLeft className="size-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.25]" />
                         <span>Credit</span>
                       </Button>
 
@@ -211,42 +242,88 @@ export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
                           type="button"
                           variant="outline"
                           onClick={() => setIsTransferOpen(true)}
-                          className="h-10 px-4 sm:px-5 gap-2 rounded-xl bg-secondary/70 hover:bg-secondary/90 text-foreground text-xs sm:text-sm font-bold transition-all cursor-pointer border border-border/70 hover:border-blue-500/40 shadow-2xs hover:shadow-xs active:scale-95"
+                          className="h-8 px-3 gap-1.5 rounded-lg bg-secondary/70 hover:bg-secondary/90 text-foreground text-xs font-bold transition-all cursor-pointer border border-border/70 shadow-2xs active:scale-95"
                         >
-                          <ArrowLeftRight className="size-4 text-blue-500 stroke-[2.25]" />
+                          <ArrowLeftRight className="size-3.5 text-blue-500 stroke-[2.25]" />
                           <span>Transfer</span>
                         </Button>
                       )}
                     </div>
                   )}
                 </div>
+                <div className="relative flex items-center">
+                  <span className="absolute left-3.5 text-muted-foreground font-bold select-none text-base sm:text-lg pointer-events-none">
+                    ₹
+                  </span>
+                  <Input
+                    id="acc-balance"
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    {...register('balance', { required: true })}
+                    className="pl-9 pr-4 text-right font-bold tabular-nums text-lg sm:text-xl h-11 rounded-xl"
+                  />
+                </div>
               </div>
-            </DialogBody>
 
-            {/* Sticky Footer with Delete Balance trigger */}
-            <DialogFooter className="flex items-center justify-between sm:justify-between pt-4">
-              {editingAccount ? (
-                <button
+              {/* 1. Default Balance Row Tile (Independent action) */}
+              <div className="flex items-center justify-between p-3.5 rounded-xl border border-border/70 bg-card">
+                <div className="space-y-0.5 select-none">
+                  <div className="text-xs sm:text-sm font-semibold text-foreground">
+                    Default Balance
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Use as your primary balance for new transactions
+                  </div>
+                </div>
+                <Switch
+                  checked={isDefaultState}
+                  onCheckedChange={handleDefaultToggle}
+                />
+              </div>
+
+              {/* 2. Cancel + Save Changes Row */}
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <Button
                   type="button"
-                  onClick={() => setIsDeleteOpen(true)}
-                  className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1.5 font-medium transition-colors cursor-pointer px-2 py-1.5 rounded-lg hover:bg-destructive/10"
+                  variant="outline"
+                  onClick={onClose}
+                  className="h-10 px-4 text-sm font-semibold rounded-xl cursor-pointer"
                 >
-                  <Trash2 className="size-4" />
-                  <span>Delete Balance</span>
-                </button>
-              ) : (
-                <div />
-              )}
-              <div className="flex items-center gap-2.5">
-                <Button type="button" variant="outline" onClick={onClose} className="h-10 px-4 text-sm font-semibold">
                   Cancel
                 </Button>
-                <Button type="submit" className="h-10 px-5 text-sm font-bold gap-2 shadow-sm">
+                <Button
+                  type="submit"
+                  disabled={!isDirty}
+                  className="h-10 px-5 text-sm font-bold gap-2 shadow-sm rounded-xl cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                >
                   <Check className="size-4" />
                   <span>Save Balance</span>
                 </Button>
               </div>
-            </DialogFooter>
+
+              {/* 3. Leaving space ... Delete Button Tile */}
+              {editingAccount && (
+                <div className="pt-6">
+                  <button
+                    type="button"
+                    onClick={() => setIsDeleteOpen(true)}
+                    className="w-full flex items-center justify-between p-3.5 rounded-xl border border-destructive/25 bg-destructive/5 hover:bg-destructive/10 text-destructive transition-all cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-destructive/10 text-destructive shrink-0">
+                        <Trash2 className="size-4" />
+                      </div>
+                      <div className="text-left">
+                        <div className="text-xs sm:text-sm font-semibold text-destructive">Delete Balance</div>
+                        <div className="text-[11px] text-destructive/70">Remove or reallocate this balance</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="size-4 text-destructive/70 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                  </button>
+                </div>
+              )}
+            </DialogBody>
           </form>
         </DialogContent>
       </Dialog>

@@ -199,6 +199,44 @@ describe('Dexie Database & Repositories (Phase 1)', () => {
       expect(txs.length).toBe(1);
       expect(txs[0].mutationType).toBe('RECORD_ONLY');
     });
+
+    it('deducts balance when converting RECORD_ONLY to DEBIT via updateTransaction', async () => {
+      const acc = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 5000,
+        isDefault: true,
+      });
+
+      const tx = await TransactionRepository.addTransaction({
+        userId: 'user-1',
+        accountId: acc.id,
+        amount: 400,
+        label: 'Dinner Record',
+        mutationType: 'RECORD_ONLY',
+        timestamp: Date.now(),
+      });
+
+      let updatedAccounts = await AccountRepository.getAccounts();
+      expect(updatedAccounts[0].currentBalance).toBe(5000);
+
+      await TransactionRepository.updateTransaction(
+        tx.id,
+        {
+          userId: 'user-1',
+          accountId: acc.id,
+          amount: 400,
+          label: 'Dinner Expense',
+          mutationType: 'DEBIT',
+          timestamp: Date.now(),
+        },
+        { revertOldDebit: false }
+      );
+
+      updatedAccounts = await AccountRepository.getAccounts();
+      expect(updatedAccounts[0].currentBalance).toBe(4600);
+    });
   });
 
   describe('DueRepository', () => {

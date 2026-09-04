@@ -41,11 +41,15 @@ export const ResolveDueModal: React.FC<ResolveDueModalProps> = ({
   const [settleInput, setSettleInput] = useState<string>('');
 
   useEffect(() => {
-    if (debt) {
+    if (debt && isOpen) {
       const currentMax = debt.remainingAmount > 0 ? debt.remainingAmount : debt.amount;
       setSettleInput(currentMax.toString());
+      const defaultAcc = accounts.find((a) => a.isDefault) || accounts[0];
+      if (!selectedAccountId || !accounts.some((a) => a.id === selectedAccountId)) {
+        setSelectedAccountId(defaultAcc?.id || null);
+      }
     }
-  }, [debt]);
+  }, [debt, isOpen, accounts, selectedAccountId]);
 
   if (!debt) return null;
 

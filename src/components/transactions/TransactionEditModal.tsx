@@ -9,12 +9,9 @@ import {
   DialogFooter,
 } from '../ui/dialog';
 import { Button } from '../ui/button';
-import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { Field, FieldLabel } from '../ui/field';
-import { Switch } from '../ui/switch';
-import { evaluateExpression } from '../../parser/evaluator';
-import { buildMutationIntent } from '../../parser/intentMapper';
+import { parseMultiExpression } from '../../parser/evaluator';
+import { matchAccount } from '../../parser/intentMapper';
 import { AccountCombobox } from '../accounts/AccountCombobox';
 import { DatePicker } from '../ui/date-picker';
 import { TransactionRepository } from '../../db/TransactionRepository';
@@ -42,62 +39,116 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
   const [timestamp, setTimestamp] = useState<number>(Date.now());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
+  const [showRecordOnlyAlert, setShowRecordOnlyAlert] = useState(false);
+  const [showRecordToDebitAlert, setShowRecordToDebitAlert] = useState(false);
 
-  const parsed = evaluateExpression(rawInput);
+  const parsedList = parseMultiExpression(rawInput);
+  const totalAmount = parsedList.reduce((sum, p) => sum + p.amount, 0);
+  const isFormValid = parsedList.length > 0 && parsedList.every((p) => p.hasValidLabel && (p.amount > 0 || editingTransaction));
 
   useEffect(() => {
-    if (editingTransaction) {
-      if (editingTransaction.mutationType === 'TRANSFER' || editingTransaction.mutationType === 'CREDIT') {
-        onClose();
-        return;
-      }
-      const initialInput = editingTransaction.rawExpression
-        ? `${editingTransaction.rawExpression} ${editingTransaction.label}`
-        : `${editingTransaction.amount} ${editingTransaction.label}`;
+    if (isOpen) {
+      if (editingTransaction) {
+        if (editingTransaction.mutationType === 'TRANSFER' || editingTransaction.mutationType === 'CREDIT') {
+          onClose();
+          return;
+        }
+        const initialInput = editingTransaction.rawExpression
+          ? `${editingTransaction.rawExpression} ${editingTransaction.label}`
+          : `${editingTransaction.amount} ${editingTransaction.label}`;
 
-      setMutationType(editingTransaction.mutationType === 'RECORD_ONLY' ? 'RECORD_ONLY' : 'DEBIT');
-      setSelectedAccountId(editingTransaction.accountId);
-      setTimestamp(editingTransaction.timestamp);
-      setRawInput(initialInput);
-    } else {
-      setMutationType('DEBIT');
-      setSelectedAccountId(accounts.find((a) => a.isDefault)?.id || accounts[0]?.id || null);
-      setTimestamp(Date.now());
-      setRawInput('');
+        setMutationType(editingTransaction.mutationType === 'RECORD_ONLY' ? 'RECORD_ONLY' : 'DEBIT');
+        setSelectedAccountId(editingTransaction.accountId);
+        setTimestamp(editingTransaction.timestamp);
+        setRawInput(initialInput);
+      } else {
+        setMutationType('DEBIT');
+        const defaultId = accounts.find((a) => a.isDefault)?.id || accounts[0]?.id || null;
+        if (!selectedAccountId || !accounts.some((a) => a.id === selectedAccountId)) {
+          setSelectedAccountId(defaultId);
+        }
+        setTimestamp(Date.now());
+        setRawInput('');
+      }
+      setShowDeleteAlert(false);
+      setShowRecordOnlyAlert(false);
+      setShowRecordToDebitAlert(false);
     }
-    setShowDeleteAlert(false);
   }, [editingTransaction, isOpen, accounts]);
 
   useEffect(() => {
-    if (parsed.accountTag && accounts.length > 0) {
-      const intent = buildMutationIntent(parsed, accounts, mutationType);
-      if (intent.accountId) {
-        setSelectedAccountId(intent.accountId);
+    if (parsedList.length > 0 && accounts.length > 0) {
+      const taggedItem = parsedList.find((p) => p.accountTag);
+      if (taggedItem && taggedItem.accountTag) {
+        const matched = matchAccount(taggedItem.accountTag, accounts);
+        if (matched) {
+          setSelectedAccountId(matched.id);
+        }
       }
     }
-  }, [parsed.accountTag, accounts, mutationType]);
+  }, [rawInput, accounts]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if ((parsed.amount <= 0 && !editingTransaction) || !parsed.hasValidLabel) return;
-
+  const performSave = async (revertOldDebit: boolean) => {
+    if (parsedList.length === 0) return;
     setIsSubmitting(true);
     try {
       if (editingTransaction) {
         const targetIds = editingTransaction.metadata?.originalIds || editingTransaction.id;
-        await TransactionRepository.softDelete(targetIds);
-      }
+        const first = parsedList[0];
+        const firstAccount = first.accountTag
+          ? (matchAccount(first.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+          : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId);
 
-      await TransactionRepository.addTransaction({
-        userId: 'local-user',
-        accountId: mutationType === 'RECORD_ONLY' ? (selectedAccountId || null) : selectedAccountId,
-        amount: parsed.amount,
-        rawExpression: parsed.rawExpression,
-        label: parsed.label || 'Expense',
-        mutationType,
-        timestamp,
-        metadata: parsed.accountTag ? { tagAccountName: parsed.accountTag } : undefined,
-      });
+        await TransactionRepository.updateTransaction(
+          targetIds,
+          {
+            userId: 'local-user',
+            accountId: firstAccount,
+            amount: first.amount,
+            rawExpression: first.rawExpression,
+            label: first.label || 'Expense',
+            mutationType,
+            timestamp,
+            metadata: first.accountTag ? { tagAccountName: first.accountTag } : undefined,
+          },
+          { revertOldDebit }
+        );
+
+        for (let i = 1; i < parsedList.length; i++) {
+          const item = parsedList[i];
+          const itemAccount = item.accountTag
+            ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+            : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId);
+
+          await TransactionRepository.addTransaction({
+            userId: 'local-user',
+            accountId: itemAccount,
+            amount: item.amount,
+            rawExpression: item.rawExpression,
+            label: item.label || 'Expense',
+            mutationType,
+            timestamp,
+            metadata: item.accountTag ? { tagAccountName: item.accountTag } : undefined,
+          });
+        }
+      } else {
+        for (const item of parsedList) {
+          const itemAccount = item.accountTag
+            ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+            : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId);
+
+          await TransactionRepository.addTransaction({
+            userId: 'local-user',
+            accountId: itemAccount,
+            amount: item.amount,
+            rawExpression: item.rawExpression,
+            label: item.label || 'Expense',
+            mutationType,
+            timestamp,
+            metadata: item.accountTag ? { tagAccountName: item.accountTag } : undefined,
+          });
+        }
+      }
 
       onSaved({ type: editingTransaction ? 'updated' : 'saved' });
       onClose();
@@ -108,10 +159,31 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (parsedList.length === 0 || !isFormValid) return;
+
+    if (editingTransaction && editingTransaction.mutationType === 'DEBIT' && mutationType === 'RECORD_ONLY') {
+      setShowRecordOnlyAlert(true);
+      return;
+    }
+
+    if (editingTransaction && editingTransaction.mutationType === 'RECORD_ONLY' && mutationType === 'DEBIT') {
+      setShowRecordToDebitAlert(true);
+      return;
+    }
+
+    await performSave(true);
+  };
+
   const handleDeleteAndRevert = async () => {
     if (!editingTransaction) return;
     const targetIds = editingTransaction.metadata?.originalIds || editingTransaction.id;
-    await TransactionRepository.softDeleteAndRevertBalance(targetIds);
+    if (editingTransaction.mutationType === 'RECORD_ONLY') {
+      await TransactionRepository.softDeleteWithRecordOnlyAction(targetIds, 'update_balance_and_delete');
+    } else {
+      await TransactionRepository.softDeleteAndRevertBalance(targetIds);
+    }
     setShowDeleteAlert(false);
     onSaved({ type: 'deleted' });
     onClose();
@@ -120,11 +192,18 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
   const handleJustDelete = async () => {
     if (!editingTransaction) return;
     const targetIds = editingTransaction.metadata?.originalIds || editingTransaction.id;
-    await TransactionRepository.softDelete(targetIds);
+    if (editingTransaction.mutationType === 'RECORD_ONLY') {
+      await TransactionRepository.softDeleteWithRecordOnlyAction(targetIds, 'just_delete');
+    } else {
+      await TransactionRepository.softDelete(targetIds);
+    }
     setShowDeleteAlert(false);
     onSaved({ type: 'deleted' });
     onClose();
   };
+
+  const originalAccountObj = accounts.find((a) => a.id === editingTransaction?.accountId);
+  const selectedAccountObj = accounts.find((a) => a.id === selectedAccountId);
 
   return (
     <>
@@ -141,27 +220,33 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
               <div className="space-y-1.5">
                 <Label htmlFor="tx-input" className="text-xs font-semibold">Expression</Label>
                 <div>
-                  <Input
+                  <textarea
                     id="tx-input"
-                    type="text"
                     required
                     autoFocus
-                    placeholder="e.g. 20*3 + 15 Chai @Cash"
+                    rows={Math.min(4, Math.max(1, rawInput.split('\n').length))}
+                    placeholder="e.g. 20*3 + 15 Chai @Cash, 100 Coffee"
                     value={rawInput}
                     onChange={(e) => setRawInput(e.target.value)}
-                    className="relative z-10 h-11"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSubmit(e);
+                      }
+                    }}
+                    className="relative z-10 w-full min-h-[44px] py-2.5 px-3.5 rounded-xl border border-border bg-background text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 resize-none font-medium transition-all"
                   />
 
-                  {rawInput.trim().length > 0 && (
+                  {parsedList.length === 1 && (
                     <div className="relative z-0 -mt-2.5 pt-4.5 pb-2.5 px-3.5 rounded-b-xl bg-card border border-border/80 border-t-0 text-xs font-medium text-foreground shadow-2xs flex items-center gap-2 transition-all animate-in fade-in-50 slide-in-from-top-2 duration-200">
                       <Calculator className="size-3.5 text-primary shrink-0" />
                       <span>Evaluated:</span>
                       <span className="font-bold text-sm tabular-nums text-primary">
-                        {formatCurrency(parsed.amount)}
+                        {formatCurrency(parsedList[0].amount)}
                       </span>
-                      {parsed.hasValidLabel ? (
+                      {parsedList[0].hasValidLabel ? (
                         <span className="text-muted-foreground ml-auto truncate max-w-[160px]">
-                          Label: "{parsed.label}"
+                          Label: "{parsedList[0].label}"
                         </span>
                       ) : (
                         <span className="text-destructive font-semibold ml-auto flex items-center gap-1">
@@ -171,6 +256,56 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                       )}
                     </div>
                   )}
+
+                  {parsedList.length > 1 && (
+                    <div className="relative z-0 -mt-2.5 pt-4.5 pb-3 px-3.5 rounded-b-xl bg-card border border-border/80 border-t-0 text-xs font-medium text-foreground shadow-2xs space-y-2 transition-all animate-in fade-in-50 slide-in-from-top-2 duration-200">
+                      <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                        <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                          <Calculator className="size-3.5 text-primary shrink-0" />
+                          <span>Evaluated ({parsedList.length} records):</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-muted-foreground text-[11px]">Total:</span>
+                          <span className="font-bold text-sm tabular-nums text-primary">
+                            {formatCurrency(totalAmount)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                        {parsedList.map((item, idx) => (
+                          <div key={idx} className="flex items-center gap-2 py-1 px-2.5 rounded-lg bg-muted/40 text-xs">
+                            <span className="text-[10px] font-bold text-muted-foreground/70 w-4 shrink-0">
+                              #{idx + 1}
+                            </span>
+                            <span className="font-bold tabular-nums text-primary shrink-0">
+                              {formatCurrency(item.amount)}
+                            </span>
+                            {item.rawExpression && (
+                              <span className="text-[11px] text-muted-foreground font-mono shrink-0">
+                                ({item.rawExpression})
+                              </span>
+                            )}
+                            {item.accountTag && (
+                              <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium shrink-0">
+                                @{item.accountTag}
+                              </span>
+                            )}
+                            {item.hasValidLabel ? (
+                              <span className="text-muted-foreground ml-auto truncate max-w-[140px]">
+                                "{item.label}"
+                              </span>
+                            ) : (
+                              <span className="text-destructive font-semibold ml-auto flex items-center gap-1 text-[11px]">
+                                <AlertCircle className="size-3 shrink-0" />
+                                <span>Label required</span>
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -178,33 +313,25 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                 <Label className="text-xs font-semibold">Target Balance</Label>
                 <AccountCombobox
                   accounts={accounts}
-                  selectedAccountId={selectedAccountId || undefined}
-                  onSelectAccount={(id) => setSelectedAccountId(id)}
+                  selectedAccountId={mutationType === 'RECORD_ONLY' ? 'none' : selectedAccountId}
+                  onSelectAccount={(id) => {
+                    if (!id || id === 'none') {
+                      setMutationType('RECORD_ONLY');
+                      setSelectedAccountId(null);
+                    } else {
+                      setMutationType('DEBIT');
+                      setSelectedAccountId(id);
+                    }
+                  }}
+                  allowNoneOption
+                  noneOptionLabel="Record Only"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-                <Field className="w-full">
-                  <FieldLabel>Type</FieldLabel>
-                  <div
-                    className="flex h-11 w-full min-w-0 items-center justify-between rounded-xl border border-border/70 bg-secondary/70 px-3.5 transition-all hover:bg-secondary/90 hover:border-border cursor-pointer select-none"
-                    onClick={() => setMutationType((prev) => (prev === 'RECORD_ONLY' ? 'DEBIT' : 'RECORD_ONLY'))}
-                  >
-                    <span className="text-sm font-medium text-foreground">Record Only</span>
-                    <div onClick={(e) => e.stopPropagation()} className="shrink-0 ml-2">
-                      <Switch
-                        checked={mutationType === 'RECORD_ONLY'}
-                        onCheckedChange={(checked) => setMutationType(checked ? 'RECORD_ONLY' : 'DEBIT')}
-                      />
-                    </div>
-                  </div>
-                </Field>
-
-                <DatePicker
-                  timestamp={timestamp}
-                  onChange={(newTs) => setTimestamp(newTs)}
-                />
-              </div>
+              <DatePicker
+                timestamp={timestamp}
+                onChange={(newTs) => setTimestamp(newTs)}
+              />
             </DialogBody>
 
             {/* Sticky Dialog Footer with Bottom-Left Delete Transaction Button */}
@@ -225,7 +352,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                 <Button type="button" variant="outline" onClick={onClose}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isSubmitting || (rawInput.trim().length > 0 && !parsed.hasValidLabel)} className="gap-2">
+                <Button type="submit" disabled={isSubmitting || !isFormValid} className="gap-2">
                   <Check className="size-4" />
                   <span>{editingTransaction ? 'Update Expense' : 'Save Expense'}</span>
                 </Button>
@@ -235,20 +362,131 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
         </DialogContent>
       </Dialog>
 
+      {/* Record Only Conversion Dialog */}
+      <Dialog open={showRecordOnlyAlert} onOpenChange={setShowRecordOnlyAlert}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+              <AlertCircle className="size-5 text-amber-500" />
+              <span>Convert to Record Only</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <DialogBody className="py-4 space-y-2">
+            <p className="text-xs sm:text-sm text-foreground font-medium">
+              This transaction previously deducted <strong className="tabular-nums font-bold text-foreground">{formatCurrency(editingTransaction?.amount || 0)}</strong> from {originalAccountObj?.name || 'your balance'}.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Choose whether to restore the deducted amount back to your balance or keep your balance as is.
+            </p>
+          </DialogBody>
+
+          <DialogFooter className="flex flex-row items-center justify-end gap-2 sm:flex-row sm:justify-end sm:space-x-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowRecordOnlyAlert(false)}
+              className="text-xs font-medium cursor-pointer"
+            >
+              Cancel
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setShowRecordOnlyAlert(false);
+                performSave(false);
+              }}
+              className="text-xs font-semibold border-border text-foreground hover:bg-muted cursor-pointer"
+            >
+              Just Record Only
+            </Button>
+
+            <Button
+              type="button"
+              onClick={() => {
+                setShowRecordOnlyAlert(false);
+                performSave(true);
+              }}
+              className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-xs"
+            >
+              Update Balance & Convert
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Record Only to Expense (DEBIT) Conversion Dialog */}
+      <Dialog open={showRecordToDebitAlert} onOpenChange={setShowRecordToDebitAlert}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+              <AlertCircle className="size-5 text-amber-500" />
+              <span>Convert to Active Expense</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <DialogBody className="py-4 space-y-2">
+            <p className="text-xs sm:text-sm text-foreground font-medium">
+              Converting this record will deduct <strong className="tabular-nums font-bold text-foreground">{formatCurrency(totalAmount)}</strong> from {selectedAccountObj?.name || 'selected account'}.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Your account balance will be updated to reflect this expense.
+            </p>
+          </DialogBody>
+
+          <DialogFooter className="flex flex-row items-center justify-end gap-2 sm:flex-row sm:justify-end sm:space-x-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowRecordToDebitAlert(false)}
+              className="text-xs font-medium cursor-pointer"
+            >
+              Cancel
+            </Button>
+
+            <Button
+              type="button"
+              onClick={() => {
+                setShowRecordToDebitAlert(false);
+                performSave(false);
+              }}
+              className="text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer shadow-xs"
+            >
+              Deduct & Save Expense
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Delete Confirmation AlertDialog */}
       <Dialog open={showDeleteAlert} onOpenChange={setShowDeleteAlert}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <Trash2 className="size-5 text-destructive" />
-              <span>Delete Transaction</span>
+              <span>
+                {editingTransaction?.mutationType === 'RECORD_ONLY'
+                  ? 'Delete Record Only Transaction'
+                  : 'Delete Transaction'}
+              </span>
             </DialogTitle>
           </DialogHeader>
 
-          <DialogBody className="py-4">
-            <p className="text-sm text-muted-foreground">
-              Are you sure you want to delete this transaction?
+          <DialogBody className="py-4 space-y-2">
+            <p className="text-sm text-foreground font-medium">
+              Are you sure you want to delete this transaction ({editingTransaction?.label})?
             </p>
+            {editingTransaction?.mutationType === 'RECORD_ONLY' ? (
+              <p className="text-xs text-muted-foreground">
+                This transaction is currently set to Record Only. You can delete it without touching balance, or update balance by deducting {formatCurrency(editingTransaction?.amount || 0)}.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                You can delete it without touching balance, or revert the deducted amount ({formatCurrency(editingTransaction?.amount || 0)}) back to your balance.
+              </p>
+            )}
           </DialogBody>
 
           <DialogFooter className="flex flex-row items-center justify-end gap-2 sm:flex-row sm:justify-end sm:space-x-0">
@@ -277,7 +515,9 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
               onClick={handleDeleteAndRevert}
               className="text-xs font-semibold cursor-pointer shadow-xs"
             >
-              Delete & Revert
+              {editingTransaction?.mutationType === 'RECORD_ONLY'
+                ? 'Update Balance & Delete'
+                : 'Delete & Revert'}
             </Button>
           </DialogFooter>
         </DialogContent>

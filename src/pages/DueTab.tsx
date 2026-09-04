@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, HeartHandshake } from 'lucide-react';
 import { DueItem } from '../components/due/DueItem';
 import { CreateDueModal } from '../components/due/CreateDueModal';
-import { ResolveDueModal } from '../components/due/ResolveDueModal';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { DueRepository } from '../db/DueRepository';
@@ -29,9 +28,16 @@ export const DueTab: React.FC<DueTabProps> = ({
 }) => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingDebt, setEditingDebt] = useState<Due | null>(null);
-  const [settlingDebt, setSettlingDebt] = useState<Due | null>(null);
-  const [deleteAfterSettleId, setDeleteAfterSettleId] = useState<string | null>(null);
+  const [initialMode, setInitialMode] = useState<'edit' | 'settle'>('edit');
   const [filter, setFilter] = useState<DueFilter>('ALL');
+
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
+
+  useEffect(() => {
+    const checkDesktop = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener('resize', checkDesktop);
+    return () => window.removeEventListener('resize', checkDesktop);
+  }, []);
 
   const peopleMap = new Map<string, Person>();
   people.forEach((p) => peopleMap.set(p.id, p));
@@ -64,32 +70,32 @@ export const DueTab: React.FC<DueTabProps> = ({
   });
 
   return (
-    <div className="space-y-6 pb-24 md:pb-8">
-      {/* Due Overview Summary Header */}
-      <div className="grid grid-cols-2 gap-3">
-        <Card className="p-4 bg-emerald-500/10 border-emerald-500/20 shadow-none">
-          <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold uppercase tracking-wider">
-            You Receive
-          </p>
-          <p className="text-2xl font-bold font-sans tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
-            {formatCurrency(totalOwedToYou)}
-          </p>
-        </Card>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 pb-24 md:pb-8 items-start">
+      {/* Left Column: Receive + Owe summary and the list of dues */}
+      <div className="lg:col-span-5 xl:col-span-5 space-y-4">
+        {/* Due Overview Summary Header */}
+        <div className="grid grid-cols-2 gap-3">
+          <Card className="p-4 bg-emerald-500/10 border-emerald-500/20 shadow-none">
+            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold uppercase tracking-wider">
+              You Receive
+            </p>
+            <p className="text-2xl font-bold font-sans tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
+              {formatCurrency(totalOwedToYou)}
+            </p>
+          </Card>
 
-        <Card className="p-4 bg-rose-500/10 border-rose-500/20 shadow-none">
-          <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold uppercase tracking-wider">
-            You Owe
-          </p>
-          <p className="text-2xl font-bold font-sans tracking-tight tabular-nums text-rose-600 dark:text-rose-400 mt-1">
-            {formatCurrency(totalYouOwe)}
-          </p>
-        </Card>
-      </div>
+          <Card className="p-4 bg-rose-500/10 border-rose-500/20 shadow-none">
+            <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold uppercase tracking-wider">
+              You Owe
+            </p>
+            <p className="text-2xl font-bold font-sans tracking-tight tabular-nums text-rose-600 dark:text-rose-400 mt-1">
+              {formatCurrency(totalYouOwe)}
+            </p>
+          </Card>
+        </div>
 
-      {/* Main Dues Card Section (Home Feed Style Wrapper) */}
-      <div className="p-4 sm:p-6 rounded-3xl bg-card border border-border/70 shadow-xs space-y-4">
-        {/* Header Row: Filter Pills on Left, Add Due on Right (No Title Header) */}
-        <div className="flex items-center justify-between gap-3 flex-wrap">
+        {/* Header Row: Filter Pills on Left, Add Due on Right */}
+        <div className="flex items-center justify-between gap-3 flex-wrap py-1">
           <div className="inline-flex items-center p-1 rounded-xl bg-muted/60 text-xs font-medium">
             <button
               type="button"
@@ -132,6 +138,7 @@ export const DueTab: React.FC<DueTabProps> = ({
           <Button
             onClick={() => {
               setEditingDebt(null);
+              setInitialMode('edit');
               setIsCreateOpen(true);
             }}
             className="gap-2 h-10 px-4 text-sm font-semibold shadow-md rounded-xl cursor-pointer hover:scale-[1.02] active:scale-95 transition-all"
@@ -164,9 +171,14 @@ export const DueTab: React.FC<DueTabProps> = ({
                 debt={debt}
                 person={peopleMap.get(debt.personId || '')}
                 accountName={debt.settlementAccountId ? accountsMap.get(debt.settlementAccountId)?.name : undefined}
-                onInitiateSettlement={(d) => setSettlingDebt(d)}
+                onInitiateSettlement={(d) => {
+                  setEditingDebt(d);
+                  setInitialMode('settle');
+                  setIsCreateOpen(true);
+                }}
                 onEdit={(d) => {
                   setEditingDebt(d);
+                  setInitialMode('edit');
                   setIsCreateOpen(true);
                 }}
               />
@@ -175,45 +187,59 @@ export const DueTab: React.FC<DueTabProps> = ({
         )}
       </div>
 
-      {/* Modals */}
-      <CreateDueModal
-        isOpen={isCreateOpen}
-        onClose={() => {
-          setIsCreateOpen(false);
-          setEditingDebt(null);
-        }}
-        accounts={accounts}
-        editingDebt={editingDebt}
-        onSaved={(msg) => {
-          onRefresh();
-          onToast(msg);
-        }}
-        onDelete={handleDeleteDebt}
-        onResolveFirst={(debt) => {
-          setDeleteAfterSettleId(debt.id);
-          setSettlingDebt(debt);
-        }}
-      />
+      {/* Right Column: Sticky pane (Empty screen initially, Due details/editor when clicked) */}
+      <div className="hidden lg:block lg:col-span-7 xl:col-span-7 lg:sticky lg:top-6 min-h-[calc(100vh-6rem)]">
+        {isCreateOpen || editingDebt ? (
+          <div className="w-full flex justify-center">
+            <CreateDueModal
+              isInline
+              isOpen={isCreateOpen || !!editingDebt}
+              initialMode={initialMode}
+              onClose={() => {
+                setIsCreateOpen(false);
+                setEditingDebt(null);
+              }}
+              accounts={accounts}
+              editingDebt={editingDebt}
+              onSaved={(msg) => {
+                onRefresh();
+                onToast(msg);
+              }}
+              onDelete={handleDeleteDebt}
+            />
+          </div>
+        ) : (
+          /* WhatsApp / Telegram Style Full-Height Flat Empty Screen Placeholder */
+          <div className="flex flex-col items-center justify-center text-center p-8 rounded-3xl border border-dashed border-border/60 bg-muted/10 space-y-3 min-h-[calc(100vh-6rem)] w-full">
+            <div className="size-14 rounded-2xl bg-muted/40 border border-border/60 flex items-center justify-center text-muted-foreground/60">
+              <HeartHandshake className="size-7" />
+            </div>
+            <h3 className="text-sm font-bold text-foreground mt-1">Select a Due</h3>
+            <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
+              Click on any due from the list to view or edit details, or click + Add Due to create a new record.
+            </p>
+          </div>
+        )}
+      </div>
 
-      <ResolveDueModal
-        isOpen={!!settlingDebt}
-        onClose={() => {
-          setSettlingDebt(null);
-          setDeleteAfterSettleId(null);
-        }}
-        debt={settlingDebt}
-        accounts={accounts}
-        onSettled={async (msg) => {
-          if (deleteAfterSettleId) {
-            await DueRepository.softDelete(deleteAfterSettleId);
-            setDeleteAfterSettleId(null);
-            onToast('Due resolved & deleted 👍');
-          } else {
+      {/* Mobile Modal Fallback (< lg screens only) */}
+      {!isDesktop && (
+        <CreateDueModal
+          isOpen={isCreateOpen || !!editingDebt}
+          initialMode={initialMode}
+          onClose={() => {
+            setIsCreateOpen(false);
+            setEditingDebt(null);
+          }}
+          accounts={accounts}
+          editingDebt={editingDebt}
+          onSaved={(msg) => {
+            onRefresh();
             onToast(msg);
-          }
-          onRefresh();
-        }}
-      />
+          }}
+          onDelete={handleDeleteDebt}
+        />
+      )}
     </div>
   );
 };
