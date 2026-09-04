@@ -33,6 +33,7 @@ interface AppSidebarProps {
   accounts?: Account[];
   onAddTransaction?: () => void;
   onAddAccount?: () => void;
+  onEditAccount?: (account: Account) => void;
 }
 
 export function AppSidebar({
@@ -42,6 +43,7 @@ export function AppSidebar({
   accounts = [],
   onAddTransaction,
   onAddAccount,
+  onEditAccount,
 }: AppSidebarProps) {
   return (
     <Sidebar collapsible="icon">
@@ -167,7 +169,7 @@ export function AppSidebar({
                     <SidebarMenuItem key={acc.id}>
                       <SidebarMenuButton
                         tooltip={`${acc.name}: ₹${acc.currentBalance.toLocaleString('en-IN')}`}
-                        onClick={() => onTabChange('you')}
+                        onClick={() => onEditAccount ? onEditAccount(acc) : onTabChange('you')}
                       >
                         <AccountIcon className="text-muted-foreground" />
                         <span className="truncate">{acc.name}</span>

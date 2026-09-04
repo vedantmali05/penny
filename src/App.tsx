@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { toast } from 'sonner';
 import { AccountRepository } from './db/AccountRepository';
@@ -13,8 +14,8 @@ import { HomeTab } from './pages/HomeTab';
 import { DueTab } from './pages/DueTab';
 import { YouTab } from './pages/YouTab';
 import { ConflictResolutionPage } from './pages/ConflictResolutionPage';
+import { AccountManagementPage } from './pages/AccountManagementPage';
 
-import { BalanceEditModal } from './components/accounts/BalanceEditModal';
 import { TransactionEditModal } from './components/transactions/TransactionEditModal';
 
 import { SidebarProvider, SidebarInset } from './components/ui/sidebar';
@@ -24,13 +25,10 @@ import { Toaster } from './components/ui/sonner';
 import type { Account, Transaction, TabType } from './types';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabType>('home');
-  const [isSyncPageOpen, setIsSyncPageOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  // Modals state
-  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
-  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
-
+  // Transaction Edit Modal state
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
@@ -38,6 +36,15 @@ export function App() {
   const accounts = useLiveQuery(() => AccountRepository.getAccounts()) || [];
   const transactions = useLiveQuery(() => TransactionRepository.getTransactions()) || [];
   const debts = useLiveQuery(() => DueRepository.getUnsettledDebts()) || [];
+
+  // Determine active tab from path
+  const getActiveTabFromPath = (path: string): TabType => {
+    if (path.startsWith('/due') || path.startsWith('/owe')) return 'due';
+    if (path.startsWith('/you')) return 'you';
+    return 'home';
+  };
+
+  const activeTab = getActiveTabFromPath(location.pathname);
 
   // Seed default data if database is completely empty on first launch
   useEffect(() => {
@@ -107,13 +114,11 @@ export function App() {
   const totalBalance = accounts.reduce((acc, a) => acc + a.currentBalance, 0);
 
   const handleEditAccount = (acc: Account) => {
-    setEditingAccount(acc);
-    setIsAccountModalOpen(true);
+    navigate(`/accounts/${acc.id}`);
   };
 
   const handleAddAccount = () => {
-    setEditingAccount(null);
-    setIsAccountModalOpen(true);
+    navigate('/accounts/new');
   };
 
   const handleEditTransaction = (tx: Transaction) => {
@@ -126,21 +131,25 @@ export function App() {
     setIsTxModalOpen(true);
   };
 
+  const handleTabChange = (tab: TabType) => {
+    if (tab === 'home') navigate('/');
+    else if (tab === 'due' || tab === 'owe') navigate('/due');
+    else if (tab === 'you') navigate('/you');
+  };
+
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={false}>
         <div className="min-h-screen bg-background text-foreground flex w-full">
-          {/* App Sidebar (handles Collapsible Full & Icon Rail) */}
+          {/* App Sidebar */}
           <AppSidebar
             activeTab={activeTab}
-            onTabChange={(tab) => {
-              setActiveTab(tab);
-              setIsSyncPageOpen(false);
-            }}
+            onTabChange={handleTabChange}
             unsettledDebtsCount={debts.length}
             accounts={accounts}
             onAddTransaction={handleAddTransaction}
             onAddAccount={handleAddAccount}
+            onEditAccount={handleEditAccount}
           />
 
           {/* Main Inset Content Area */}
@@ -148,33 +157,36 @@ export function App() {
             <TopHeader
               syncStatus="SYNCED"
               pendingCount={0}
-              onOpenSyncPage={() => setIsSyncPageOpen(!isSyncPageOpen)}
+              onOpenSyncPage={() => {
+                if (location.pathname === '/sync') {
+                  navigate(-1);
+                } else {
+                  navigate('/sync');
+                }
+              }}
             />
 
             <main className="flex-1 w-full max-w-none px-4 md:px-6 py-6">
-              {isSyncPageOpen ? (
-                <ConflictResolutionPage
-                  conflictClusters={[]}
-                  pendingCount={0}
-                  onBack={() => setIsSyncPageOpen(false)}
-                  onResolveCluster={() => { }}
-                />
-              ) : (
-                <>
-                  {activeTab === 'home' && (
+              <Routes>
+                <Route
+                  path="/"
+                  element={
                     <HomeTab
                       accounts={accounts}
                       transactions={transactions}
                       totalBalance={totalBalance}
-                      onManageAccounts={() => setActiveTab('you')}
+                      onManageAccounts={() => navigate('/you')}
                       onAddAccount={handleAddAccount}
                       onEditAccount={handleEditAccount}
                       onAddTransaction={handleAddTransaction}
                       onEditTransaction={handleEditTransaction}
                     />
-                  )}
+                  }
+                />
 
-                  {(activeTab === 'due' || activeTab === 'owe') && (
+                <Route
+                  path="/due"
+                  element={
                     <DueTab
                       debts={debts}
                       accounts={accounts}
@@ -182,45 +194,74 @@ export function App() {
                       onRefresh={() => { }}
                       onToast={(msg) => toast.success(msg)}
                     />
-                  )}
+                  }
+                />
 
-                  {activeTab === 'you' && (
+                <Route
+                  path="/owe"
+                  element={
+                    <DueTab
+                      debts={debts}
+                      accounts={accounts}
+                      onPersonCreated={() => { }}
+                      onRefresh={() => { }}
+                      onToast={(msg) => toast.success(msg)}
+                    />
+                  }
+                />
+
+                <Route
+                  path="/you"
+                  element={
                     <YouTab
                       accounts={accounts}
                       onEditAccount={handleEditAccount}
                       onAddAccount={handleAddAccount}
                     />
-                  )}
-                </>
-              )}
+                  }
+                />
+
+                <Route
+                  path="/sync"
+                  element={
+                    <ConflictResolutionPage
+                      conflictClusters={[]}
+                      pendingCount={0}
+                      onBack={() => navigate(-1)}
+                      onResolveCluster={() => { }}
+                    />
+                  }
+                />
+
+                <Route
+                  path="/accounts/:accountId"
+                  element={
+                    <AccountManagementPage
+                      accounts={accounts}
+                      transactions={transactions}
+                      onSaved={(msg) => {
+                        if (msg?.toLowerCase().includes('delete')) {
+                          toast.error(msg);
+                        } else {
+                          toast.success(msg || 'Balance updated');
+                        }
+                      }}
+                      onEditTransaction={handleEditTransaction}
+                    />
+                  }
+                />
+              </Routes>
             </main>
 
             {/* Mobile Navigation Sheet Trigger */}
             <MobileNav
               activeTab={activeTab}
-              onTabChange={(tab) => {
-                setActiveTab(tab);
-                setIsSyncPageOpen(false);
-              }}
+              onTabChange={handleTabChange}
             />
           </SidebarInset>
         </div>
 
-        {/* Modals */}
-        <BalanceEditModal
-          isOpen={isAccountModalOpen}
-          onClose={() => setIsAccountModalOpen(false)}
-          editingAccount={editingAccount}
-          accounts={accounts}
-          onSaved={(msg) => {
-            if (msg?.toLowerCase().includes('delete')) {
-              toast.error(msg);
-            } else {
-              toast.success(msg || 'Account updated');
-            }
-          }}
-        />
-
+        {/* Transaction Edit Modal */}
         <TransactionEditModal
           isOpen={isTxModalOpen}
           onClose={() => setIsTxModalOpen(false)}
