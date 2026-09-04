@@ -168,38 +168,6 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 pb-16">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(-1)}
-            className="h-10 w-10 rounded-xl shrink-0 cursor-pointer"
-            title="Go back"
-          >
-            <ArrowLeft className="size-5 text-foreground" />
-          </Button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight font-serif text-foreground">
-                {isNewMode ? 'Add New Balance' : currentAccount?.name || 'Account Management'}
-              </h2>
-              {currentAccount && (
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-wider">
-                  {selectedPreset.label}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {isNewMode
-                ? 'Create a new financial account balance'
-                : 'Manage ground truth balance, transfers, credits, and audit history'}
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Mobile-only View Switcher Pill */}
       {currentAccount && (
         <div className="flex md:hidden items-center p-1 rounded-xl bg-muted/60 text-xs font-medium w-full">
@@ -232,25 +200,43 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
 
       {/* 2-Column Responsive Grid Layout */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-start">
-        {/* Left Column (Col 1): Balance Editor Form */}
+        {/* Left Column (Col 1): Flat Balance Editor Form (Sticky) */}
         <div
           className={cn(
-            'col-span-12 md:col-span-5 lg:col-span-4 bg-card border border-border/40 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-6 md:sticky md:top-[73px] md:self-start',
+            'col-span-12 md:col-span-5 lg:col-span-4 space-y-6 md:sticky md:top-[85px] md:self-start',
             currentAccount && mobileTab !== 'edit' && 'hidden md:block'
           )}
         >
-          <div className="border-b border-border/40 pb-3 flex items-center justify-between">
-            <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-muted shrink-0 text-muted-foreground">
-                {selectedPreset.icon}
+          {/* Flat Title Bar with Back Button & Current Balance */}
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-border/40">
+            <div className="flex items-center gap-3 min-w-0">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => navigate(-1)}
+                className="h-10 w-10 rounded-xl shrink-0 cursor-pointer"
+                title="Go back"
+              >
+                <ArrowLeft className="size-5 text-foreground" />
+              </Button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight font-serif text-foreground truncate">
+                    {isNewMode ? 'Add New Balance' : currentAccount?.name || 'Account Management'}
+                  </h2>
+                  {currentAccount && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-wider shrink-0">
+                      {selectedPreset.label}
+                    </span>
+                  )}
+                </div>
+                {currentAccount && (
+                  <p className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
+                    Current: {formatCurrency(currentAccount.currentBalance)}
+                  </p>
+                )}
               </div>
-              <span>Balance Details</span>
-            </h3>
-            {currentAccount && (
-              <span className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">
-                Current: {formatCurrency(currentAccount.currentBalance)}
-              </span>
-            )}
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
