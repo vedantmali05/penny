@@ -47,6 +47,10 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
 
   useEffect(() => {
     if (editingTransaction) {
+      if (editingTransaction.mutationType === 'TRANSFER' || editingTransaction.mutationType === 'CREDIT') {
+        onClose();
+        return;
+      }
       const initialInput = editingTransaction.rawExpression
         ? `${editingTransaction.rawExpression} ${editingTransaction.label}`
         : `${editingTransaction.amount} ${editingTransaction.label}`;

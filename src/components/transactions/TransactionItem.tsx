@@ -23,13 +23,16 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   const isCredit = transaction.mutationType === 'CREDIT';
   const isTransfer = transaction.mutationType === 'TRANSFER';
   const isRecordOnly = transaction.mutationType === 'RECORD_ONLY';
+  const isEditable = !isCredit && !isTransfer;
 
   const displayLabel = isTransfer ? 'Transfer' : transaction.label;
 
   return (
     <div
-      onClick={onEdit}
-      className="group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-secondary/60 hover:bg-secondary/90 border border-border/40 transition-all cursor-pointer"
+      onClick={isEditable ? onEdit : undefined}
+      className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-secondary/60 border border-border/40 transition-all ${
+        isEditable ? 'hover:bg-secondary/90 cursor-pointer' : 'cursor-default'
+      }`}
     >
       {/* Left side: Icon + Title & Metadata */}
       <div className="flex items-center gap-3 min-w-0">

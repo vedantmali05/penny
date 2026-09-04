@@ -122,6 +122,7 @@ export function App() {
   };
 
   const handleEditTransaction = (tx: Transaction) => {
+    if (tx.mutationType === 'TRANSFER' || tx.mutationType === 'CREDIT') return;
     setEditingTx(tx);
     setIsTxModalOpen(true);
   };

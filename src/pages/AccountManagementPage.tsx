@@ -200,32 +200,6 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
             </p>
           </div>
         </div>
-
-        {currentAccount && (
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsCreditOpen(true)}
-              className="h-9 px-3.5 gap-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-all border-emerald-500/35 hover:border-emerald-500/60 shadow-2xs cursor-pointer"
-            >
-              <ArrowDownLeft className="size-4 text-emerald-600 dark:text-emerald-400 stroke-[2.25]" />
-              <span>Credit Balance</span>
-            </Button>
-
-            {hasMultipleAccounts && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsTransferOpen(true)}
-                className="h-9 px-3.5 gap-2 rounded-xl bg-secondary/70 hover:bg-secondary/90 text-foreground text-xs font-bold transition-all border border-border/70 hover:border-blue-500/40 shadow-2xs cursor-pointer"
-              >
-                <ArrowLeftRight className="size-4 text-blue-500 stroke-[2.25]" />
-                <span>Transfer Money</span>
-              </Button>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Mobile-only View Switcher Pill */}
@@ -269,7 +243,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
         >
           <div className="border-b border-border/40 pb-3 flex items-center justify-between">
             <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-muted text-muted-foreground">
+              <div className="p-1.5 rounded-lg bg-muted shrink-0 text-muted-foreground">
                 {selectedPreset.icon}
               </div>
               <span>Balance Details</span>
@@ -354,7 +328,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
                 />
               </div>
 
-              {/* Compact Row: Default Balance Switch + Credit & Transfer buttons */}
+              {/* Default Balance Switch Row */}
               <div className="flex items-center justify-between gap-3 pt-3">
                 <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-foreground cursor-pointer select-none">
                   <Switch
@@ -363,32 +337,6 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
                   />
                   <span>Default Balance</span>
                 </label>
-
-                {currentAccount && (
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setIsCreditOpen(true)}
-                      className="h-10 px-4 gap-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-bold transition-all border-emerald-500/35 hover:border-emerald-500/60 shadow-2xs cursor-pointer"
-                    >
-                      <ArrowDownLeft className="size-4 text-emerald-600 dark:text-emerald-400 stroke-[2.25]" />
-                      <span>Credit</span>
-                    </Button>
-
-                    {hasMultipleAccounts && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setIsTransferOpen(true)}
-                        className="h-10 px-4 gap-2 rounded-xl bg-secondary/70 hover:bg-secondary/90 text-foreground text-xs sm:text-sm font-bold transition-all border border-border/70 hover:border-blue-500/40 shadow-2xs cursor-pointer"
-                      >
-                        <ArrowLeftRight className="size-4 text-blue-500 stroke-[2.25]" />
-                        <span>Transfer</span>
-                      </Button>
-                    )}
-                  </div>
-                )}
               </div>
             </div>
 
@@ -434,7 +382,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
             currentAccount && mobileTab !== 'history' && 'hidden md:block'
           )}
         >
-          {/* Header Row: Filter Pills on Left (DueTab style) */}
+          {/* Header Row: Filter Pills on Left (DueTab style) + Action Buttons on Right */}
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="inline-flex items-center p-1 rounded-xl bg-muted/60 text-xs font-medium">
               <button
@@ -486,6 +434,32 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
                 Expenses ({expensesCount})
               </button>
             </div>
+
+            {currentAccount && (
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsCreditOpen(true)}
+                  className="h-9 px-3.5 gap-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-all border-emerald-500/35 hover:border-emerald-500/60 shadow-2xs cursor-pointer"
+                >
+                  <ArrowDownLeft className="size-4 text-emerald-600 dark:text-emerald-400 stroke-[2.25]" />
+                  <span>Credit Balance</span>
+                </Button>
+
+                {hasMultipleAccounts && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsTransferOpen(true)}
+                    className="h-9 px-3.5 gap-2 rounded-xl bg-secondary/70 hover:bg-secondary/90 text-foreground text-xs font-bold transition-all border border-border/70 hover:border-blue-500/40 shadow-2xs cursor-pointer"
+                  >
+                    <ArrowLeftRight className="size-4 text-blue-500 stroke-[2.25]" />
+                    <span>Transfer Money</span>
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Activity Feed rendered via standard TransactionFeed component */}
