@@ -9,6 +9,7 @@ import {
   PiggyBank,
   ArrowLeftRight,
   ArrowDownLeft,
+  ArrowUpRight,
   Trash2,
   History,
 } from 'lucide-react';
@@ -420,25 +421,36 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
             className="w-full"
           >
             <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:flex">
-              <TabsTrigger value="all" className="text-xs">
-                All ({accountTransactions.length})
+              <TabsTrigger value="all" className="text-xs gap-1.5">
+                <span>All</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground">
+                  {accountTransactions.length}
+                </span>
               </TabsTrigger>
-              <TabsTrigger value="credits" className="text-xs">
-                Credits (+
-                {accountTransactions.filter((t) => t.mutationType === 'CREDIT').length})
+              <TabsTrigger value="credits" className="text-xs gap-1.5">
+                <ArrowDownLeft className="size-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.25]" />
+                <span>Credits</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                  {accountTransactions.filter((t) => t.mutationType === 'CREDIT').length}
+                </span>
               </TabsTrigger>
-              <TabsTrigger value="transfers" className="text-xs">
-                Transfers (↔
-                {accountTransactions.filter((t) => t.mutationType === 'TRANSFER').length})
+              <TabsTrigger value="transfers" className="text-xs gap-1.5">
+                <ArrowLeftRight className="size-3.5 text-blue-500 stroke-[2.25]" />
+                <span>Transfers</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300">
+                  {accountTransactions.filter((t) => t.mutationType === 'TRANSFER').length}
+                </span>
               </TabsTrigger>
-              <TabsTrigger value="expenses" className="text-xs">
-                Expenses (-
-                {
-                  accountTransactions.filter(
-                    (t) => t.mutationType === 'DEBIT' || t.mutationType === 'RECORD_ONLY'
-                  ).length
-                }
-                )
+              <TabsTrigger value="expenses" className="text-xs gap-1.5">
+                <ArrowUpRight className="size-3.5 text-rose-500 stroke-[2.25]" />
+                <span>Expenses</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground">
+                  {
+                    accountTransactions.filter(
+                      (t) => t.mutationType === 'DEBIT' || t.mutationType === 'RECORD_ONLY'
+                    ).length
+                  }
+                </span>
               </TabsTrigger>
             </TabsList>
           </Tabs>
