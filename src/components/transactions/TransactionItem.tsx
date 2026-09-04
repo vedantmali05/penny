@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator } from 'lucide-react';
+import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Pencil } from 'lucide-react';
 import { formatCurrency, formatTime } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import type { Transaction } from '../../types';
@@ -89,35 +89,43 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
         </div>
       </div>
 
-      {/* Right side: Amount + Expression below Amount */}
-      <div className="flex flex-col items-end shrink-0 ml-3">
-        <p
-          className={`font-semibold text-sm sm:text-base tabular-nums text-right ${
-            isTransfer
-              ? 'text-blue-600 dark:text-blue-400'
+      {/* Right side: Amount + Expression below Amount + Hover Edit Indicator */}
+      <div className="flex items-center gap-2.5 shrink-0 ml-3">
+        <div className="flex flex-col items-end">
+          <p
+            className={`font-semibold text-sm sm:text-base tabular-nums text-right ${
+              isTransfer
+                ? 'text-blue-600 dark:text-blue-400'
+                : isCredit
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : isRecordOnly
+                ? 'text-muted-foreground italic'
+                : 'text-foreground'
+            }`}
+          >
+            {isTransfer
+              ? ''
               : isCredit
-              ? 'text-emerald-600 dark:text-emerald-400'
+              ? '+'
               : isRecordOnly
-              ? 'text-muted-foreground italic'
-              : 'text-foreground'
-          }`}
-        >
-          {isTransfer
-            ? ''
-            : isCredit
-            ? '+'
-            : isRecordOnly
-            ? ''
-            : '-'}
-          {formatCurrency(transaction.amount)}
-        </p>
+              ? ''
+              : '-'}
+            {formatCurrency(transaction.amount)}
+          </p>
 
-        {/* Expression displayed right below the amount */}
-        {transaction.rawExpression && (
-          <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-muted-foreground/80 bg-muted/40 px-1.5 py-0.5 rounded border border-border/40 mt-1">
-            <Calculator className="size-2.5 opacity-70" />
-            {transaction.rawExpression}
-          </span>
+          {/* Expression displayed right below the amount */}
+          {transaction.rawExpression && (
+            <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-muted-foreground/80 bg-muted/40 px-1.5 py-0.5 rounded border border-border/40 mt-1">
+              <Calculator className="size-2.5 opacity-70" />
+              {transaction.rawExpression}
+            </span>
+          )}
+        </div>
+
+        {isEditable && (
+          <div className="p-1.5 rounded-lg bg-muted/60 text-muted-foreground group-hover:text-foreground group-hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0">
+            <Pencil className="size-3.5" />
+          </div>
         )}
       </div>
     </div>
