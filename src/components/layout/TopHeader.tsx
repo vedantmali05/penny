@@ -20,7 +20,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     <header className="sticky top-0 z-30 flex items-center justify-between px-4 md:px-6 py-3.5 bg-card/80 backdrop-blur-md border-b border-border/60">
       <div className="flex items-center gap-3">
         <SidebarTrigger />
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground font-serif">
           Penny
         </h1>
         <Badge variant="outline">

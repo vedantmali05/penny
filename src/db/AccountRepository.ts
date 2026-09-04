@@ -45,6 +45,51 @@ export class AccountRepository {
       .toArray();
   }
 
+  static async getById(id: string): Promise<Account | undefined> {
+    const account = await db.accounts.get(id);
+    if (!account || account.isDeleted) return undefined;
+    return account;
+  }
+
+  static async updateAccount(
+    id: string,
+    patch: Partial<Omit<Account, 'id' | 'clientUpdatedAt' | 'isDeleted'>>
+  ): Promise<void> {
+    const now = Date.now();
+    await db.transaction('rw', db.accounts, db.syncQueue, async () => {
+      const account = await db.accounts.get(id);
+      if (!account || account.isDeleted) return;
+
+      if (patch.isDefault && !account.isDefault) {
+        const existingDefaults = await db.accounts
+          .filter((a) => a.isDefault && !a.isDeleted && a.id !== id)
+          .toArray();
+        for (const acc of existingDefaults) {
+          await db.accounts.update(acc.id, {
+            isDefault: false,
+            clientUpdatedAt: now,
+          });
+          await SyncQueue.enqueue('accounts', acc.id, 'UPDATE', {
+            id: acc.id,
+            isDefault: false,
+            clientUpdatedAt: now,
+          });
+        }
+      }
+
+      const updateData = {
+        ...patch,
+        clientUpdatedAt: now,
+      };
+
+      await db.accounts.update(id, updateData);
+      await SyncQueue.enqueue('accounts', id, 'UPDATE', {
+        id,
+        ...updateData,
+      });
+    });
+  }
+
   static async getDefaultAccount(): Promise<Account | undefined> {
     const accounts = await db.accounts
       .filter((a) => a.isDefault && !a.isDeleted)

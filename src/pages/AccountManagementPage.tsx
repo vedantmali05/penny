@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowLeft,
   Check,
@@ -34,7 +35,7 @@ interface AccountManagementPageProps {
   accounts: Account[];
   transactions: Transaction[];
   onSaved: (message?: string) => void;
-  onEditTransaction?: (tx: Transaction) => void;
+  onEditTransaction: (tx: Transaction) => void;
 }
 
 type FilterTab = 'all' | 'credits' | 'transfers' | 'expenses';
@@ -49,9 +50,16 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   const { accountId } = useParams<{ accountId: string }>();
 
   const isNewMode = accountId === 'new';
-  const currentAccount = accounts.find((a) => a.id === accountId) || null;
+
+  // Live query directly from IndexedDB for currentAccount to avoid prop timing races
+  const currentAccount = useLiveQuery(
+    () => (accountId && accountId !== 'new' ? AccountRepository.getById(accountId) : Promise.resolve(null)),
+    [accountId]
+  );
 
   // Form state
+  const [loadedAccountId, setLoadedAccountId] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'edit' | 'history'>('edit');
   const [name, setName] = useState('');
   const [type, setType] = useState<AccountPresetType>('CASH');
   const [balance, setBalance] = useState('');
@@ -64,18 +72,20 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   useEffect(() => {
-    if (currentAccount) {
-      setName(currentAccount.name);
-      setType(currentAccount.type);
-      setBalance(currentAccount.currentBalance.toString());
-      setIsDefault(currentAccount.isDefault);
-    } else if (isNewMode) {
+    if (isNewMode) {
       setName('');
       setType('CASH');
       setBalance('');
       setIsDefault(accounts.length === 0);
+      setLoadedAccountId('new');
+    } else if (currentAccount && currentAccount.id !== loadedAccountId) {
+      setName(currentAccount.name);
+      setType(currentAccount.type);
+      setBalance(currentAccount.currentBalance.toString());
+      setIsDefault(currentAccount.isDefault);
+      setLoadedAccountId(currentAccount.id);
     }
-  }, [currentAccount, accountId, isNewMode, accounts.length]);
+  }, [currentAccount, accountId, isNewMode, accounts.length, loadedAccountId]);
 
   // Filter transactions for this specific account
   const accountTransactions = useMemo(() => {
@@ -136,19 +146,11 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
 
     if (currentAccount) {
       await AccountRepository.setBalance(currentAccount.id, numBalance);
-      if (
-        name !== currentAccount.name ||
-        type !== currentAccount.type ||
-        isDefault !== currentAccount.isDefault
-      ) {
-        const accs = await AccountRepository.getAccounts();
-        const target = accs.find((a) => a.id === currentAccount.id);
-        if (target) {
-          target.name = name;
-          target.type = type;
-          target.isDefault = isDefault;
-        }
-      }
+      await AccountRepository.updateAccount(currentAccount.id, {
+        name,
+        type,
+        isDefault,
+      });
       onSaved('Balance updated');
     } else {
       const created = await AccountRepository.createAccount({
@@ -169,7 +171,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 pb-16">
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -182,9 +184,9 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight font-serif text-foreground">
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight font-serif text-foreground">
                 {isNewMode ? 'Add New Balance' : currentAccount?.name || 'Account Management'}
-              </h1>
+              </h2>
               {currentAccount && (
                 <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground uppercase tracking-wider">
                   {selectedPreset.label}
@@ -226,17 +228,52 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
         )}
       </div>
 
+      {/* Mobile-only View Switcher Pill */}
+      {currentAccount && (
+        <div className="flex md:hidden items-center p-1 rounded-xl bg-muted/60 text-xs font-medium w-full">
+          <button
+            type="button"
+            onClick={() => setMobileTab('edit')}
+            className={cn(
+              'flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer',
+              mobileTab === 'edit'
+                ? 'bg-foreground text-background shadow-xs font-semibold'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            Edit Account
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('history')}
+            className={cn(
+              'flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer',
+              mobileTab === 'history'
+                ? 'bg-foreground text-background shadow-xs font-semibold'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            Activity History ({accountTransactions.length})
+          </button>
+        </div>
+      )}
+
       {/* 2-Column Responsive Grid Layout */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-start">
         {/* Left Column (Col 1): Balance Editor Form */}
-        <div className="md:col-span-5 lg:col-span-4 bg-card border border-border/40 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-6 sticky top-[73px] self-start">
+        <div
+          className={cn(
+            'col-span-12 md:col-span-5 lg:col-span-4 bg-card border border-border/40 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-6 md:sticky md:top-[73px] md:self-start',
+            currentAccount && mobileTab !== 'edit' && 'hidden md:block'
+          )}
+        >
           <div className="border-b border-border/40 pb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+            <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-muted text-muted-foreground">
                 {selectedPreset.icon}
               </div>
               <span>Balance Details</span>
-            </h2>
+            </h3>
             {currentAccount && (
               <span className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg">
                 Current: {formatCurrency(currentAccount.currentBalance)}
@@ -391,7 +428,12 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
         </div>
 
         {/* Right Column (Col 2): Account History */}
-        <div className="md:col-span-7 lg:col-span-8 bg-card border border-border/40 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
+        <div
+          className={cn(
+            'col-span-12 md:col-span-7 lg:col-span-8 bg-card border border-border/40 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4',
+            currentAccount && mobileTab !== 'history' && 'hidden md:block'
+          )}
+        >
           {/* Header Row: Filter Pills on Left (DueTab style) */}
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="inline-flex items-center p-1 rounded-xl bg-muted/60 text-xs font-medium">
@@ -492,3 +534,4 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
     </div>
   );
 };
+

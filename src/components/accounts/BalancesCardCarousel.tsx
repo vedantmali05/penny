@@ -27,10 +27,10 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
           <h3 className="text-lg font-semibold">Balances</h3>
           <button
             onClick={onManageClick}
-            className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="size-3.5" />
-            <span>Manage</span>
+            <span>All Balances</span>
           </button>
         </div>
 
@@ -110,10 +110,10 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
             <h4 className="text-sm font-semibold text-foreground">Balances</h4>
             <button
               onClick={onManageClick}
-              className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <SlidersHorizontal className="size-3" />
-              <span>Manage</span>
+              <span>All Balances</span>
             </button>
           </div>
 
