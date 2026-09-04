@@ -9,9 +9,7 @@ import {
   PiggyBank,
   ArrowLeftRight,
   ArrowDownLeft,
-  ArrowUpRight,
   Trash2,
-  History,
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -24,13 +22,12 @@ import {
   SelectContent,
   SelectItem,
 } from '../components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { AccountRepository } from '../db/AccountRepository';
 import { CreditBalanceModal } from '../components/accounts/CreditBalanceModal';
 import { TransferMoneyModal } from '../components/accounts/TransferMoneyModal';
 import { DeleteAccountModal } from '../components/accounts/DeleteAccountModal';
 import { TransactionFeed } from '../components/transactions/TransactionFeed';
-import { formatCurrency } from '../lib/utils';
+import { formatCurrency, cn } from '../lib/utils';
 import type { Account, AccountPresetType, Transaction } from '../types';
 
 interface AccountManagementPageProps {
@@ -107,19 +104,6 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
     return accountTransactions;
   }, [accountTransactions, filterTab]);
 
-  // Calculations for stats
-  const totalCredits = useMemo(() => {
-    return accountTransactions
-      .filter((t) => t.mutationType === 'CREDIT')
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [accountTransactions]);
-
-  const totalDebits = useMemo(() => {
-    return accountTransactions
-      .filter((t) => t.mutationType === 'DEBIT')
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [accountTransactions]);
-
   const presets: { type: AccountPresetType; label: string; icon: React.ReactNode }[] = [
     { type: 'CASH', label: 'Cash', icon: <Banknote className="size-4" /> },
     { type: 'BANK', label: 'Bank Account', icon: <Landmark className="size-4" /> },
@@ -129,6 +113,22 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
 
   const selectedPreset = presets.find((p) => p.type === type) || presets[0];
   const hasMultipleAccounts = accounts.length > 1;
+
+  const creditsCount = useMemo(
+    () => accountTransactions.filter((t) => t.mutationType === 'CREDIT').length,
+    [accountTransactions]
+  );
+  const transfersCount = useMemo(
+    () => accountTransactions.filter((t) => t.mutationType === 'TRANSFER').length,
+    [accountTransactions]
+  );
+  const expensesCount = useMemo(
+    () =>
+      accountTransactions.filter(
+        (t) => t.mutationType === 'DEBIT' || t.mutationType === 'RECORD_ONLY'
+      ).length,
+    [accountTransactions]
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,7 +169,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 pb-16">
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/50 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -227,9 +227,9 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
       </div>
 
       {/* 2-Column Responsive Grid Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start">
-        {/* Left Column (Col 1): Balance Editor Form ("As it is, see SS") */}
-        <div className="md:col-span-5 lg:col-span-5 bg-card border border-border/60 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-start">
+        {/* Left Column (Col 1): Balance Editor Form */}
+        <div className="md:col-span-5 lg:col-span-4 bg-card border border-border/40 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-6 sticky top-[73px] self-start">
           <div className="border-b border-border/40 pb-3 flex items-center justify-between">
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-muted text-muted-foreground">
@@ -390,79 +390,68 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
           </form>
         </div>
 
-        {/* Right Column (Col 2): Account History - 100% Identical to Home page TransactionFeed */}
-        <div className="md:col-span-7 lg:col-span-7 bg-card border border-border/60 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-4">
-            <div>
-              <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                <History className="size-4 text-primary" />
-                <span>Account Activity & History</span>
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                All credits, transfers, and expense entries associated with this account
-              </p>
+        {/* Right Column (Col 2): Account History */}
+        <div className="md:col-span-7 lg:col-span-8 bg-card border border-border/40 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
+          {/* Header Row: Filter Pills on Left (DueTab style) */}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="inline-flex items-center p-1 rounded-xl bg-muted/60 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setFilterTab('all')}
+                className={cn(
+                  'px-3 py-1 rounded-lg transition-all cursor-pointer',
+                  filterTab === 'all'
+                    ? 'bg-foreground text-background shadow-xs font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                All ({accountTransactions.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterTab('credits')}
+                className={cn(
+                  'px-3 py-1 rounded-lg transition-all cursor-pointer',
+                  filterTab === 'credits'
+                    ? 'bg-foreground text-background shadow-xs font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                Credits ({creditsCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterTab('transfers')}
+                className={cn(
+                  'px-3 py-1 rounded-lg transition-all cursor-pointer',
+                  filterTab === 'transfers'
+                    ? 'bg-foreground text-background shadow-xs font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                Transfers ({transfersCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterTab('expenses')}
+                className={cn(
+                  'px-3 py-1 rounded-lg transition-all cursor-pointer',
+                  filterTab === 'expenses'
+                    ? 'bg-foreground text-background shadow-xs font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                Expenses ({expensesCount})
+              </button>
             </div>
-
-            {currentAccount && accountTransactions.length > 0 && (
-              <div className="flex items-center gap-3 text-xs font-semibold tabular-nums text-muted-foreground">
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  + {formatCurrency(totalCredits)} credits
-                </span>
-                <span>•</span>
-                <span>- {formatCurrency(totalDebits)} debits</span>
-              </div>
-            )}
           </div>
 
-          {/* Filter Tabs */}
-          <Tabs
-            value={filterTab}
-            onValueChange={(v) => setFilterTab(v as FilterTab)}
-            className="w-full"
-          >
-            <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:flex">
-              <TabsTrigger value="all" className="text-xs gap-1.5">
-                <span>All</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground">
-                  {accountTransactions.length}
-                </span>
-              </TabsTrigger>
-              <TabsTrigger value="credits" className="text-xs gap-1.5">
-                <ArrowDownLeft className="size-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.25]" />
-                <span>Credits</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                  {accountTransactions.filter((t) => t.mutationType === 'CREDIT').length}
-                </span>
-              </TabsTrigger>
-              <TabsTrigger value="transfers" className="text-xs gap-1.5">
-                <ArrowLeftRight className="size-3.5 text-blue-500 stroke-[2.25]" />
-                <span>Transfers</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300">
-                  {accountTransactions.filter((t) => t.mutationType === 'TRANSFER').length}
-                </span>
-              </TabsTrigger>
-              <TabsTrigger value="expenses" className="text-xs gap-1.5">
-                <ArrowUpRight className="size-3.5 text-rose-500 stroke-[2.25]" />
-                <span>Expenses</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground">
-                  {
-                    accountTransactions.filter(
-                      (t) => t.mutationType === 'DEBIT' || t.mutationType === 'RECORD_ONLY'
-                    ).length
-                  }
-                </span>
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          {/* Activity Feed rendered via standard TransactionFeed component for 100% identical styling */}
-          <div className="max-h-[520px] overflow-y-auto pr-1">
-            <TransactionFeed
-              transactions={filteredTransactions}
-              accounts={accounts}
-              onEditTransaction={onEditTransaction}
-            />
-          </div>
+          {/* Activity Feed rendered via standard TransactionFeed component */}
+          <TransactionFeed
+            transactions={filteredTransactions}
+            accounts={accounts}
+            onEditTransaction={onEditTransaction}
+          />
         </div>
       </div>
 
