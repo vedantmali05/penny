@@ -237,6 +237,42 @@ describe('Dexie Database & Repositories (Phase 1)', () => {
       updatedAccounts = await AccountRepository.getAccounts();
       expect(updatedAccounts[0].currentBalance).toBe(4600);
     });
+
+    it('softDeleteAndRevertBalance on TRANSFER reverts both source (+amount) and destination (-amount) balances', async () => {
+      const acc1 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'HDFC',
+        type: 'BANK',
+        currentBalance: 5000,
+        isDefault: true,
+      });
+
+      const acc2 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Cash',
+        type: 'CASH',
+        currentBalance: 1000,
+        isDefault: false,
+      });
+
+      // Transfer 1500 from HDFC to Cash -> balances: HDFC=3500, Cash=2500
+      await AccountRepository.transferFunds(acc1.id, acc2.id, 1500);
+
+      let accounts = await AccountRepository.getAccounts();
+      expect(accounts.find((a) => a.id === acc1.id)?.currentBalance).toBe(3500);
+      expect(accounts.find((a) => a.id === acc2.id)?.currentBalance).toBe(2500);
+
+      const txs = await TransactionRepository.getTransactions();
+      expect(txs.length).toBe(1);
+      expect(txs[0].mutationType).toBe('TRANSFER');
+
+      // Soft delete & revert transfer
+      await TransactionRepository.softDeleteAndRevertBalance(txs[0].id);
+
+      accounts = await AccountRepository.getAccounts();
+      expect(accounts.find((a) => a.id === acc1.id)?.currentBalance).toBe(5000);
+      expect(accounts.find((a) => a.id === acc2.id)?.currentBalance).toBe(1000);
+    });
   });
 
   describe('DueRepository', () => {

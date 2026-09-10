@@ -13,7 +13,6 @@ interface DueTabProps {
   people?: Person[];
   accounts: Account[];
   onPersonCreated?: (person: Person) => void;
-  onRefresh: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -23,7 +22,6 @@ export const DueTab: React.FC<DueTabProps> = ({
   debts,
   people = [],
   accounts,
-  onRefresh,
   onToast,
 }) => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -48,7 +46,6 @@ export const DueTab: React.FC<DueTabProps> = ({
   const handleDeleteDebt = async (debtOrId: Due | string) => {
     const debtId = typeof debtOrId === 'string' ? debtOrId : debtOrId.id;
     await DueRepository.softDelete(debtId);
-    onRefresh();
     onToast('Due record deleted');
   };
 
@@ -202,7 +199,6 @@ export const DueTab: React.FC<DueTabProps> = ({
               accounts={accounts}
               editingDebt={editingDebt}
               onSaved={(msg) => {
-                onRefresh();
                 onToast(msg);
               }}
               onDelete={handleDeleteDebt}
@@ -239,7 +235,6 @@ export const DueTab: React.FC<DueTabProps> = ({
           accounts={accounts}
           editingDebt={editingDebt}
           onSaved={(msg) => {
-            onRefresh();
             onToast(msg);
           }}
           onDelete={handleDeleteDebt}

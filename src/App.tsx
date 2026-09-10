@@ -195,7 +195,6 @@ export function App() {
                       debts={debts}
                       accounts={accounts}
                       onPersonCreated={() => { }}
-                      onRefresh={() => { }}
                       onToast={(msg) => toast.success(msg)}
                     />
                   }
@@ -208,7 +207,6 @@ export function App() {
                       debts={debts}
                       accounts={accounts}
                       onPersonCreated={() => { }}
-                      onRefresh={() => { }}
                       onToast={(msg) => toast.success(msg)}
                     />
                   }

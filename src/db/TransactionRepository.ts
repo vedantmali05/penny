@@ -89,15 +89,20 @@ export class TransactionRepository {
           clientUpdatedAt: now,
         });
 
-        if (tx.accountId && tx.mutationType !== 'RECORD_ONLY') {
+        if (tx.mutationType === 'TRANSFER') {
+          const fromId = tx.accountId || tx.metadata?.fromAccountId;
+          if (fromId) {
+            await AccountRepository.adjustBalance(fromId, tx.amount);
+          }
+          const toId = tx.metadata?.toAccountId;
+          if (toId) {
+            await AccountRepository.adjustBalance(toId, -tx.amount);
+          }
+        } else if (tx.accountId && tx.mutationType !== 'RECORD_ONLY') {
           const reverseDelta =
             tx.mutationType === 'DEBIT'
               ? tx.amount
               : tx.mutationType === 'CREDIT'
-              ? -tx.amount
-              : tx.mutationType === 'TRANSFER' && tx.metadata?.isTransferSource
-              ? tx.amount
-              : tx.mutationType === 'TRANSFER' && tx.metadata?.isTransferSource === false
               ? -tx.amount
               : tx.amount;
           await AccountRepository.adjustBalance(tx.accountId, reverseDelta);
