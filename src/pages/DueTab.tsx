@@ -206,6 +206,11 @@ export const DueTab: React.FC<DueTabProps> = ({
                 onToast(msg);
               }}
               onDelete={handleDeleteDebt}
+              onResolveFirst={(d) => {
+                setEditingDebt(d);
+                setInitialMode('settle');
+                setIsCreateOpen(true);
+              }}
             />
           </div>
         ) : (
@@ -238,6 +243,11 @@ export const DueTab: React.FC<DueTabProps> = ({
             onToast(msg);
           }}
           onDelete={handleDeleteDebt}
+          onResolveFirst={(d) => {
+            setEditingDebt(d);
+            setInitialMode('settle');
+            setIsCreateOpen(true);
+          }}
         />
       )}
     </div>

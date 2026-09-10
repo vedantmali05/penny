@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { db } from './db';
 import type { Account } from '../types';
 import { SyncQueue } from '../sync/SyncQueue';
+import { getAuthUserId } from '../lib/supabase';
 
 export class AccountRepository {
   static async createAccount(
@@ -170,7 +171,7 @@ export class AccountRepository {
       // Write a single unified transfer transaction record to history
       const transferTx = {
         id: uuidv4(),
-        userId: fromAcc.userId || 'local-user',
+        userId: fromAcc.userId || getAuthUserId(),
         accountId: fromAccountId,
         amount,
         label: `Transfer: ${fromAcc.name} → ${toAcc.name}`,

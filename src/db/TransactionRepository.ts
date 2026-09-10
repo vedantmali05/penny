@@ -3,6 +3,7 @@ import { db } from './db';
 import type { Transaction } from '../types';
 import { AccountRepository } from './AccountRepository';
 import { SyncQueue } from '../sync/SyncQueue';
+import { getAuthUserId } from '../lib/supabase';
 
 export class TransactionRepository {
   static async addTransaction(
@@ -11,6 +12,7 @@ export class TransactionRepository {
     const now = Date.now();
     const newTx: Transaction = {
       ...data,
+      userId: data.userId || getAuthUserId(),
       id: uuidv4(),
       clientUpdatedAt: now,
       isDeleted: false,
@@ -39,10 +41,10 @@ export class TransactionRepository {
   }
 
   static async getTransactions(limit?: number): Promise<Transaction[]> {
-    const collection = await db.transactions
+    const results = await db.transactions
       .filter((t) => !t.isDeleted)
-      .reverse()
       .sortBy('timestamp');
+    const collection = results.reverse();
 
     if (limit && limit > 0) {
       return collection.slice(0, limit);
@@ -147,6 +149,7 @@ export class TransactionRepository {
 
     let updatedTx: Transaction = {
       ...data,
+      userId: data.userId || getAuthUserId(),
       id: ids[0],
       clientUpdatedAt: now,
       isDeleted: false,
@@ -167,17 +170,28 @@ export class TransactionRepository {
         });
       }
 
-      if (oldTx && !oldTx.isDeleted && oldTx.accountId && oldTx.mutationType === 'DEBIT' && options.revertOldDebit !== false) {
-        await AccountRepository.adjustBalance(oldTx.accountId, oldTx.amount);
+      // Revert old transaction balance effect
+      if (oldTx && !oldTx.isDeleted && oldTx.accountId && options.revertOldDebit !== false) {
+        if (oldTx.mutationType === 'DEBIT') {
+          await AccountRepository.adjustBalance(oldTx.accountId, oldTx.amount);
+        } else if (oldTx.mutationType === 'CREDIT') {
+          await AccountRepository.adjustBalance(oldTx.accountId, -oldTx.amount);
+        }
       }
 
-      if (data.accountId && data.mutationType === 'DEBIT') {
-        await AccountRepository.adjustBalance(data.accountId, -data.amount);
+      // Apply new transaction balance effect
+      if (data.accountId) {
+        if (data.mutationType === 'DEBIT') {
+          await AccountRepository.adjustBalance(data.accountId, -data.amount);
+        } else if (data.mutationType === 'CREDIT') {
+          await AccountRepository.adjustBalance(data.accountId, data.amount);
+        }
       }
 
       const newTxId = uuidv4();
       updatedTx = {
         ...data,
+        userId: data.userId || getAuthUserId(),
         id: newTxId,
         clientUpdatedAt: now,
         isDeleted: false,

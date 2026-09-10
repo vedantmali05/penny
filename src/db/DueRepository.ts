@@ -1,8 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from './db';
-import type { Due } from '../types';
-import { AccountRepository } from './AccountRepository';
-import { TransactionRepository } from './TransactionRepository';
+import type { Due, Transaction } from '../types';
+import { getAuthUserId } from '../lib/supabase';
 import { SyncQueue } from '../sync/SyncQueue';
 
 export class DueRepository {
@@ -11,9 +10,27 @@ export class DueRepository {
     sourceAccountId?: string
   ): Promise<Due> {
     const now = Date.now();
+
+    let resolvedAccountId = sourceAccountId || data.sourceAccountId || data.settlementAccountId;
+    if (!resolvedAccountId && data.balanceDeductible) {
+      const defaultAcc = await db.accounts
+        .filter((a) => a.isDefault && !a.isDeleted)
+        .first();
+      if (defaultAcc) {
+        resolvedAccountId = defaultAcc.id;
+      } else {
+        const firstAcc = await db.accounts
+          .filter((a) => !a.isDeleted)
+          .first();
+        if (firstAcc) resolvedAccountId = firstAcc.id;
+      }
+    }
+
     const newDebt: Due = {
       ...data,
       id: uuidv4(),
+      userId: data.userId || getAuthUserId(),
+      sourceAccountId: resolvedAccountId,
       clientUpdatedAt: now,
       isDeleted: false,
     };
@@ -22,22 +39,20 @@ export class DueRepository {
       await db.debts.add(newDebt);
       await SyncQueue.enqueue('debts', newDebt.id, 'INSERT', newDebt);
 
-      if (newDebt.balanceDeductible) {
-        let accountId = sourceAccountId;
-        if (!accountId) {
-          const defaultAcc = await AccountRepository.getDefaultAccount();
-          if (defaultAcc) {
-            accountId = defaultAcc.id;
-          } else {
-            const allAccounts = await AccountRepository.getAccounts();
-            if (allAccounts.length > 0) {
-              accountId = allAccounts[0].id;
-            }
-          }
-        }
-        if (accountId) {
-          const delta = newDebt.direction === 'OWED_BY_CONTACT' ? -newDebt.amount : newDebt.amount;
-          await AccountRepository.adjustBalance(accountId, delta);
+      // Only deduct balance if OWED_BY_CONTACT (you lent money) and balanceDeductible is true
+      if (newDebt.balanceDeductible && newDebt.direction === 'OWED_BY_CONTACT' && resolvedAccountId) {
+        const account = await db.accounts.get(resolvedAccountId);
+        if (account && !account.isDeleted) {
+          const newBalance = account.currentBalance - newDebt.amount;
+          await db.accounts.update(resolvedAccountId, {
+            currentBalance: newBalance,
+            clientUpdatedAt: now,
+          });
+          await SyncQueue.enqueue('accounts', resolvedAccountId, 'UPDATE', {
+            id: resolvedAccountId,
+            currentBalance: newBalance,
+            clientUpdatedAt: now,
+          });
         }
       }
     });
@@ -47,18 +62,70 @@ export class DueRepository {
 
   static async updateDebt(
     debtId: string,
-    updates: Partial<Omit<Due, 'id' | 'clientUpdatedAt' | 'isDeleted'>>
+    updates: Partial<Omit<Due, 'id' | 'clientUpdatedAt' | 'isDeleted'>>,
+    oldDebt?: Due
   ): Promise<void> {
     const now = Date.now();
-    await db.transaction('rw', db.debts, db.syncQueue, async () => {
-      const updatePayload = {
+    await db.transaction('rw', db.debts, db.accounts, db.syncQueue, async () => {
+      const existing = oldDebt || (await db.debts.get(debtId));
+      if (!existing || existing.isDeleted) return;
+
+      // 1. Revert old balance effect if old debt had balanceDeductible && OWED_BY_CONTACT
+      if (existing.balanceDeductible && existing.direction === 'OWED_BY_CONTACT') {
+        const oldSourceAccountId = existing.sourceAccountId ?? existing.settlementAccountId;
+        if (oldSourceAccountId) {
+          const oldAccount = await db.accounts.get(oldSourceAccountId);
+          if (oldAccount && !oldAccount.isDeleted) {
+            const restoredBalance = oldAccount.currentBalance + existing.amount;
+            await db.accounts.update(oldSourceAccountId, {
+              currentBalance: restoredBalance,
+              clientUpdatedAt: now,
+            });
+            await SyncQueue.enqueue('accounts', oldSourceAccountId, 'UPDATE', {
+              id: oldSourceAccountId,
+              currentBalance: restoredBalance,
+              clientUpdatedAt: now,
+            });
+          }
+        }
+      }
+
+      // Merge updates
+      const updatedDebtData = {
         ...updates,
         clientUpdatedAt: now,
       };
-      await db.debts.update(debtId, updatePayload);
+
+      const newDirection = updates.direction ?? existing.direction;
+      const newDeductible = updates.balanceDeductible ?? existing.balanceDeductible;
+      const newAmount = updates.amount ?? existing.amount;
+      const newSourceAccountId =
+        updates.sourceAccountId ??
+        updates.settlementAccountId ??
+        existing.sourceAccountId ??
+        existing.settlementAccountId;
+
+      // 2. Apply new balance effect if new state has balanceDeductible && OWED_BY_CONTACT
+      if (newDeductible && newDirection === 'OWED_BY_CONTACT' && newSourceAccountId) {
+        const newAccount = await db.accounts.get(newSourceAccountId);
+        if (newAccount && !newAccount.isDeleted) {
+          const newBalance = newAccount.currentBalance - newAmount;
+          await db.accounts.update(newSourceAccountId, {
+            currentBalance: newBalance,
+            clientUpdatedAt: now,
+          });
+          await SyncQueue.enqueue('accounts', newSourceAccountId, 'UPDATE', {
+            id: newSourceAccountId,
+            currentBalance: newBalance,
+            clientUpdatedAt: now,
+          });
+        }
+      }
+
+      await db.debts.update(debtId, updatedDebtData);
       await SyncQueue.enqueue('debts', debtId, 'UPDATE', {
         id: debtId,
-        ...updatePayload,
+        ...updatedDebtData,
       });
     });
   }
@@ -103,15 +170,38 @@ export class DueRepository {
           ? isReceive ? 'Settled Due' : 'Paid Due'
           : isReceive ? 'Partial Due Settlement' : 'Partial Due Payment';
 
-        // Record settlement transaction in audit feed (which also adjusts account balance)
-        await TransactionRepository.addTransaction({
-          userId: debt.userId || 'local-user',
+        // Add settlement transaction directly inside the outer transaction block
+        const newTxId = uuidv4();
+        const settlementTx: Transaction = {
+          id: newTxId,
+          userId: debt.userId || getAuthUserId(),
           accountId: settlementAccountId,
           amount: actualSettleAmount,
           label: `${labelPrefix}: ${debt.label}`,
           mutationType: isReceive ? 'CREDIT' : 'DEBIT',
           timestamp: now,
-        });
+          clientUpdatedAt: now,
+          isDeleted: false,
+        };
+
+        await db.transactions.add(settlementTx);
+        await SyncQueue.enqueue('transactions', newTxId, 'INSERT', settlementTx);
+
+        // Adjust account balance directly
+        const balanceDelta = isReceive ? actualSettleAmount : -actualSettleAmount;
+        const acc = await db.accounts.get(settlementAccountId);
+        if (acc && !acc.isDeleted) {
+          const updatedBal = acc.currentBalance + balanceDelta;
+          await db.accounts.update(settlementAccountId, {
+            currentBalance: updatedBal,
+            clientUpdatedAt: now,
+          });
+          await SyncQueue.enqueue('accounts', settlementAccountId, 'UPDATE', {
+            id: settlementAccountId,
+            currentBalance: updatedBal,
+            clientUpdatedAt: now,
+          });
+        }
       }
     });
 
@@ -119,10 +209,10 @@ export class DueRepository {
   }
 
   static async getDebts(): Promise<Due[]> {
-    return await db.debts
+    const results = await db.debts
       .filter((d) => !d.isDeleted)
-      .reverse()
       .sortBy('clientUpdatedAt');
+    return results.reverse();
   }
 
   static async getUnsettledDebts(): Promise<Due[]> {
@@ -133,7 +223,34 @@ export class DueRepository {
 
   static async softDelete(debtId: string): Promise<void> {
     const now = Date.now();
-    await db.transaction('rw', db.debts, db.syncQueue, async () => {
+    await db.transaction('rw', db.debts, db.accounts, db.syncQueue, async () => {
+      const debt = await db.debts.get(debtId);
+      if (!debt || debt.isDeleted) return;
+
+      if (
+        debt.balanceDeductible &&
+        debt.direction === 'OWED_BY_CONTACT' &&
+        debt.status === 'UNSETTLED'
+      ) {
+        const revertAmount = debt.remainingAmount > 0 ? debt.remainingAmount : debt.amount;
+        const sourceAccountId = debt.sourceAccountId ?? debt.settlementAccountId;
+        if (sourceAccountId) {
+          const acc = await db.accounts.get(sourceAccountId);
+          if (acc && !acc.isDeleted) {
+            const restoredBalance = acc.currentBalance + revertAmount;
+            await db.accounts.update(sourceAccountId, {
+              currentBalance: restoredBalance,
+              clientUpdatedAt: now,
+            });
+            await SyncQueue.enqueue('accounts', sourceAccountId, 'UPDATE', {
+              id: sourceAccountId,
+              currentBalance: restoredBalance,
+              clientUpdatedAt: now,
+            });
+          }
+        }
+      }
+
       await db.debts.update(debtId, {
         isDeleted: true,
         clientUpdatedAt: now,

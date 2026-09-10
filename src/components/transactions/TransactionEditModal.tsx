@@ -15,6 +15,7 @@ import { matchAccount } from '../../parser/intentMapper';
 import { AccountCombobox } from '../accounts/AccountCombobox';
 import { DatePicker } from '../ui/date-picker';
 import { TransactionRepository } from '../../db/TransactionRepository';
+import { getAuthUserId } from '../../lib/supabase';
 import type { Account, Transaction, MutationType } from '../../types';
 import { formatCurrency } from '../../lib/utils';
 
@@ -49,18 +50,16 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       if (editingTransaction) {
-        if (editingTransaction.mutationType === 'TRANSFER' || editingTransaction.mutationType === 'CREDIT') {
-          onClose();
-          return;
-        }
-        const initialInput = editingTransaction.rawExpression
-          ? `${editingTransaction.rawExpression} ${editingTransaction.label}`
-          : `${editingTransaction.amount} ${editingTransaction.label}`;
-
-        setMutationType(editingTransaction.mutationType === 'RECORD_ONLY' ? 'RECORD_ONLY' : 'DEBIT');
+        setMutationType(editingTransaction.mutationType);
         setSelectedAccountId(editingTransaction.accountId);
         setTimestamp(editingTransaction.timestamp);
-        setRawInput(initialInput);
+
+        if (editingTransaction.mutationType !== 'TRANSFER' && editingTransaction.mutationType !== 'CREDIT') {
+          const initialInput = editingTransaction.rawExpression
+            ? `${editingTransaction.rawExpression} ${editingTransaction.label}`
+            : `${editingTransaction.amount} ${editingTransaction.label}`;
+          setRawInput(initialInput);
+        }
       } else {
         setMutationType('DEBIT');
         const defaultId = accounts.find((a) => a.isDefault)?.id || accounts[0]?.id || null;
@@ -102,7 +101,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
         await TransactionRepository.updateTransaction(
           targetIds,
           {
-            userId: 'local-user',
+            userId: getAuthUserId(),
             accountId: firstAccount,
             amount: first.amount,
             rawExpression: first.rawExpression,
@@ -121,7 +120,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
             : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId);
 
           await TransactionRepository.addTransaction({
-            userId: 'local-user',
+            userId: getAuthUserId(),
             accountId: itemAccount,
             amount: item.amount,
             rawExpression: item.rawExpression,
@@ -138,7 +137,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
             : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId);
 
           await TransactionRepository.addTransaction({
-            userId: 'local-user',
+            userId: getAuthUserId(),
             accountId: itemAccount,
             amount: item.amount,
             rawExpression: item.rawExpression,

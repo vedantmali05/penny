@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { AccountRepository } from './db/AccountRepository';
 import { TransactionRepository } from './db/TransactionRepository';
 import { DueRepository } from './db/DueRepository';
+import { db } from './db/db';
+import { getAuthUserId } from './lib/supabase';
 
 import { TopHeader } from './components/layout/TopHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
@@ -36,6 +38,7 @@ export function App() {
   const accounts = useLiveQuery(() => AccountRepository.getAccounts()) || [];
   const transactions = useLiveQuery(() => TransactionRepository.getTransactions()) || [];
   const debts = useLiveQuery(() => DueRepository.getUnsettledDebts()) || [];
+  const pendingSyncCount = useLiveQuery(() => db.syncQueue.count()) ?? 0;
 
   // Determine active tab from path
   const getActiveTabFromPath = (path: string): TabType => {
@@ -52,7 +55,7 @@ export function App() {
       const existingAccs = await AccountRepository.getAccounts();
       if (existingAccs.length === 0) {
         const hdfc = await AccountRepository.createAccount({
-          userId: 'local-user',
+          userId: getAuthUserId(),
           name: 'HDFC Bank',
           type: 'BANK',
           currentBalance: 24500,
@@ -60,7 +63,7 @@ export function App() {
         });
 
         const cash = await AccountRepository.createAccount({
-          userId: 'local-user',
+          userId: getAuthUserId(),
           name: 'Cash',
           type: 'CASH',
           currentBalance: 1200,
@@ -68,7 +71,7 @@ export function App() {
         });
 
         await AccountRepository.createAccount({
-          userId: 'local-user',
+          userId: getAuthUserId(),
           name: 'PhonePe',
           type: 'UPI_WALLET',
           currentBalance: 3500,
@@ -77,7 +80,7 @@ export function App() {
 
         // Seed transactions
         await TransactionRepository.addTransaction({
-          userId: 'local-user',
+          userId: getAuthUserId(),
           accountId: hdfc.id,
           amount: 75,
           rawExpression: '20*3 + 15',
@@ -87,7 +90,7 @@ export function App() {
         });
 
         await TransactionRepository.addTransaction({
-          userId: 'local-user',
+          userId: getAuthUserId(),
           accountId: cash.id,
           amount: 500,
           label: 'Petrol',
@@ -97,7 +100,7 @@ export function App() {
 
         // Seed owes
         await DueRepository.createDebt({
-          userId: 'local-user',
+          userId: getAuthUserId(),
           personName: 'Rahul',
           label: 'Dinner Split',
           amount: 250,
@@ -156,8 +159,8 @@ export function App() {
           {/* Main Inset Content Area */}
           <SidebarInset className="flex-1 flex flex-col min-w-0 min-h-screen">
             <TopHeader
-              syncStatus="SYNCED"
-              pendingCount={0}
+              syncStatus={pendingSyncCount > 0 ? 'PENDING' : 'SYNCED'}
+              pendingCount={pendingSyncCount}
               onOpenSyncPage={() => {
                 if (location.pathname === '/sync') {
                   navigate(-1);

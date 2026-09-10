@@ -2,7 +2,51 @@ import { supabase } from '../lib/supabase';
 import { SyncQueue } from './SyncQueue';
 import { detectConflicts } from './ConflictDetector';
 import { db } from '../db/db';
-import type { Transaction } from '../types';
+import type { Transaction, SyncEntityTable } from '../types';
+
+function toSnakeCase(tableName: SyncEntityTable, record: any): any {
+  const maps: Record<string, Record<string, string>> = {
+    accounts: {
+      userId: 'user_id',
+      currentBalance: 'current_balance',
+      isDefault: 'is_default',
+      clientUpdatedAt: 'client_updated_at',
+      isDeleted: 'is_deleted',
+    },
+    transactions: {
+      userId: 'user_id',
+      accountId: 'account_id',
+      rawExpression: 'raw_expression',
+      mutationType: 'mutation_type',
+      clientUpdatedAt: 'client_updated_at',
+      isDeleted: 'is_deleted',
+    },
+    debts: {
+      userId: 'user_id',
+      personId: 'person_id',
+      remainingAmount: 'remaining_amount',
+      balanceDeductible: 'balance_deductible',
+      settlementAccountId: 'settlement_account_id',
+      sourceAccountId: 'source_account_id',
+      settledAt: 'settled_at',
+      clientUpdatedAt: 'client_updated_at',
+      isDeleted: 'is_deleted',
+    },
+    people: {
+      userId: 'user_id',
+      avatarSeed: 'avatar_seed',
+      colorTheme: 'color_theme',
+      clientUpdatedAt: 'client_updated_at',
+      isDeleted: 'is_deleted',
+    },
+  };
+  const fieldMap = maps[tableName] ?? {};
+  const result: any = {};
+  for (const [key, value] of Object.entries(record)) {
+    result[fieldMap[key] ?? key] = value;
+  }
+  return result;
+}
 
 export class SyncWorker {
   private static isFlushing = false;
@@ -25,9 +69,10 @@ export class SyncWorker {
           const { tableName, operation, payload } = item;
 
           if (operation === 'INSERT' || operation === 'UPDATE') {
+            const transformed = toSnakeCase(tableName, payload);
             const { error } = await supabase
               .from(tableName)
-              .upsert(payload);
+              .upsert(transformed);
 
             if (error) throw error;
           } else if (operation === 'DELETE') {

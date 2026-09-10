@@ -425,6 +425,142 @@ describe('Dexie Database & Repositories (Phase 1)', () => {
       expect(updated?.label).toBe('IMAX Ticket');
       expect(updated?.amount).toBe(350);
     });
+
+    it('OWED_TO_CONTACT with balanceDeductible: true does NOT deduct balance on creation', async () => {
+      await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Cash',
+        type: 'CASH',
+        currentBalance: 1000,
+        isDefault: true,
+      });
+
+      const person = await PersonRepository.createPerson('Rohan');
+
+      await DueRepository.createDebt({
+        userId: 'user-1',
+        personId: person.id,
+        personName: person.name,
+        label: 'Borrowed Money',
+        amount: 300,
+        remainingAmount: 300,
+        direction: 'OWED_TO_CONTACT',
+        balanceDeductible: true,
+        status: 'UNSETTLED',
+      });
+
+      const updatedAccounts = await AccountRepository.getAccounts();
+      expect(updatedAccounts[0].currentBalance).toBe(1000); // balance untouched on creation
+    });
+
+    it('updateDebt reverts old balance effect and applies new balance effect', async () => {
+      await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 2000,
+        isDefault: true,
+      });
+
+      const person = await PersonRepository.createPerson('Neha');
+
+      // Create due of 500 (deducts 500 -> 1500)
+      const debt = await DueRepository.createDebt({
+        userId: 'user-1',
+        personId: person.id,
+        personName: person.name,
+        label: 'Dinner',
+        amount: 500,
+        remainingAmount: 500,
+        direction: 'OWED_BY_CONTACT',
+        balanceDeductible: true,
+        status: 'UNSETTLED',
+      });
+
+      let accounts = await AccountRepository.getAccounts();
+      expect(accounts[0].currentBalance).toBe(1500);
+
+      // Update due amount to 800 (reverts 500 -> 2000, deducts 800 -> 1200)
+      await DueRepository.updateDebt(
+        debt.id,
+        { amount: 800, remainingAmount: 800 },
+        debt
+      );
+
+      accounts = await AccountRepository.getAccounts();
+      expect(accounts[0].currentBalance).toBe(1200);
+    });
+
+    it('softDelete on Due with OWED_BY_CONTACT & balanceDeductible restores balance', async () => {
+      await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 1000,
+        isDefault: true,
+      });
+
+      const person = await PersonRepository.createPerson('Anik');
+
+      const debt = await DueRepository.createDebt({
+        userId: 'user-1',
+        personId: person.id,
+        personName: person.name,
+        label: 'Lent Money',
+        amount: 400,
+        remainingAmount: 400,
+        direction: 'OWED_BY_CONTACT',
+        balanceDeductible: true,
+        status: 'UNSETTLED',
+      });
+
+      let accounts = await AccountRepository.getAccounts();
+      expect(accounts[0].currentBalance).toBe(600);
+
+      await DueRepository.softDelete(debt.id);
+
+      accounts = await AccountRepository.getAccounts();
+      expect(accounts[0].currentBalance).toBe(1000); // restored
+    });
+
+    it('updateTransaction on CREDIT transaction reverts old credit and applies new credit', async () => {
+      const acc = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 1000,
+        isDefault: true,
+      });
+
+      // Add CREDIT 500 -> balance becomes 1500
+      const creditTx = await TransactionRepository.addTransaction({
+        userId: 'user-1',
+        accountId: acc.id,
+        amount: 500,
+        label: 'Bonus',
+        mutationType: 'CREDIT',
+        timestamp: Date.now(),
+      });
+
+      let accounts = await AccountRepository.getAccounts();
+      expect(accounts[0].currentBalance).toBe(1500);
+
+      // Edit CREDIT 500 to CREDIT 700 -> reverts 500, applies 700 -> balance becomes 1700
+      await TransactionRepository.updateTransaction(
+        creditTx.id,
+        {
+          userId: 'user-1',
+          accountId: acc.id,
+          amount: 700,
+          label: 'Updated Bonus',
+          mutationType: 'CREDIT',
+          timestamp: Date.now(),
+        }
+      );
+
+      accounts = await AccountRepository.getAccounts();
+      expect(accounts[0].currentBalance).toBe(1700);
+    });
   });
 
   describe('PersonRepository', () => {

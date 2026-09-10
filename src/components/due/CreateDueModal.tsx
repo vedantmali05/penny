@@ -22,6 +22,7 @@ import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { AccountCombobox } from '../accounts/AccountCombobox';
 import { BalanceBeforeAfterCard } from '../accounts/BalanceBeforeAfterCard';
 import { DueRepository } from '../../db/DueRepository';
+import { getAuthUserId } from '../../lib/supabase';
 import { formatCurrency, cn } from '../../lib/utils';
 import type { DueDirection, Due, Account } from '../../types';
 
@@ -135,22 +136,32 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
 
     if (parsedAmount <= 0) return;
 
+    const hasArithmetic = /[+\-*/]/.test(amount);
+
     if (editingDebt) {
-      await DueRepository.updateDebt(editingDebt.id, {
-        personName: finalPersonName,
-        label: finalReason,
-        amount: parsedAmount,
-        remainingAmount: parsedAmount,
-        direction,
-        balanceDeductible,
-        rawExpression: `${parsedAmount} ${finalReason}`,
-        settlementAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
-      });
+      const alreadySettled = editingDebt.amount - (editingDebt.remainingAmount ?? editingDebt.amount);
+      const newRemainingAmount = Math.max(0, parsedAmount - alreadySettled);
+
+      await DueRepository.updateDebt(
+        editingDebt.id,
+        {
+          personName: finalPersonName,
+          label: finalReason,
+          amount: parsedAmount,
+          remainingAmount: newRemainingAmount,
+          direction,
+          balanceDeductible,
+          rawExpression: hasArithmetic ? amount : undefined,
+          settlementAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
+          sourceAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
+        },
+        editingDebt
+      );
       onSaved('Due record updated 👍');
     } else {
       await DueRepository.createDebt(
         {
-          userId: 'local-user',
+          userId: getAuthUserId(),
           personName: finalPersonName,
           label: finalReason,
           amount: parsedAmount,
@@ -158,8 +169,9 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
           direction,
           balanceDeductible,
           status: 'UNSETTLED',
-          rawExpression: `${parsedAmount} ${finalReason}`,
+          rawExpression: hasArithmetic ? amount : undefined,
           settlementAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
+          sourceAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
         },
         balanceDeductible ? (selectedAccountId || undefined) : undefined
       );
@@ -601,6 +613,9 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
                       onResolveFirst(editingDebt);
                       setIsDeleteConfirmOpen(false);
                       onClose();
+                    } else if (editingDebt) {
+                      setIsSettling(true);
+                      setIsDeleteConfirmOpen(false);
                     }
                   }}
                 >

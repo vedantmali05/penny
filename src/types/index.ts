@@ -57,6 +57,7 @@ export interface Due {
   direction: DueDirection;
   balanceDeductible: boolean;
   status: DueStatus;
+  sourceAccountId?: string;
   settlementAccountId?: string;
   settledAt?: number;
   clientUpdatedAt: number;

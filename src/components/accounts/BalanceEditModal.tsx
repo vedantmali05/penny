@@ -30,6 +30,7 @@ import {
   SelectItem,
 } from '../ui/select';
 import { AccountRepository } from '../../db/AccountRepository';
+import { getAuthUserId } from '../../lib/supabase';
 import { TransferMoneyModal } from './TransferMoneyModal';
 import { CreditBalanceModal } from './CreditBalanceModal';
 import { DeleteAccountModal } from './DeleteAccountModal';
@@ -130,7 +131,7 @@ export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
       }
     } else {
       await AccountRepository.createAccount({
-        userId: 'local-user',
+        userId: getAuthUserId(),
         name: data.name || 'New Balance',
         type: data.type,
         currentBalance: numBalance,

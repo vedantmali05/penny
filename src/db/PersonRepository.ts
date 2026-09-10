@@ -2,11 +2,12 @@ import { v4 as uuidv4 } from 'uuid';
 import { db } from './db';
 import type { Person } from '../types';
 import { SyncQueue } from '../sync/SyncQueue';
+import { getAuthUserId } from '../lib/supabase';
 
 const PALETTE = ['emerald', 'amber', 'sky', 'indigo', 'rose', 'violet', 'teal', 'orange'];
 
 export class PersonRepository {
-  static async createPerson(name: string, userId: string = 'local-user'): Promise<Person> {
+  static async createPerson(name: string, userId: string = getAuthUserId()): Promise<Person> {
     const now = Date.now();
     const avatarSeed = uuidv4();
     let hash = 0;

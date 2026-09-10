@@ -4,8 +4,15 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import { initPerformanceMode } from './lib/performance'
+import { ensureAuth } from './lib/supabase'
+import { SyncWorker } from './sync/SyncWorker'
 
 initPerformanceMode()
+
+ensureAuth().then(() => {
+  SyncWorker.startSyncListeners()
+  SyncWorker.flush()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -14,4 +21,3 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
-

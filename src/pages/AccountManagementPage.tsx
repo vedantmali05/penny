@@ -25,6 +25,7 @@ import {
   SelectItem,
 } from '../components/ui/select';
 import { AccountRepository } from '../db/AccountRepository';
+import { getAuthUserId } from '../lib/supabase';
 import { CreditBalanceModal } from '../components/accounts/CreditBalanceModal';
 import { TransferMoneyModal } from '../components/accounts/TransferMoneyModal';
 import { DeleteAccountModal } from '../components/accounts/DeleteAccountModal';
@@ -180,16 +181,16 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
     const numBalance = parseFloat(data.balance) || 0;
 
     if (currentAccount) {
-      await AccountRepository.setBalance(currentAccount.id, numBalance);
       await AccountRepository.updateAccount(currentAccount.id, {
         name: data.name,
         type: data.type,
         isDefault: data.isDefault,
+        currentBalance: numBalance,
       });
       onSaved('Balance updated');
     } else {
       const created = await AccountRepository.createAccount({
-        userId: 'local-user',
+        userId: getAuthUserId(),
         name: data.name || 'New Balance',
         type: data.type,
         currentBalance: numBalance,

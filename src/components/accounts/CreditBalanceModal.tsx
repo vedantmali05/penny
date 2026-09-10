@@ -12,6 +12,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { TransactionRepository } from '../../db/TransactionRepository';
+import { getAuthUserId } from '../../lib/supabase';
 import { formatCurrency } from '../../lib/utils';
 import type { Account } from '../../types';
 
@@ -43,9 +44,11 @@ export const CreditBalanceModal: React.FC<CreditBalanceModalProps> = ({
   onCredited,
 }) => {
   const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
 
   useEffect(() => {
     setAmount('');
+    setReason('');
   }, [account, isOpen]);
 
   if (!account) return null;
@@ -58,11 +61,13 @@ export const CreditBalanceModal: React.FC<CreditBalanceModalProps> = ({
     e.preventDefault();
     if (parsedAmount <= 0) return;
 
+    const finalLabel = reason.trim() || 'Credit Balance';
+
     await TransactionRepository.addTransaction({
-      userId: account.userId || 'local-user',
+      userId: account.userId || getAuthUserId(),
       accountId: account.id,
       amount: parsedAmount,
-      label: `Credit Balance`,
+      label: finalLabel,
       mutationType: 'CREDIT',
       timestamp: Date.now(),
     });
@@ -82,8 +87,8 @@ export const CreditBalanceModal: React.FC<CreditBalanceModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-          <DialogBody className="space-y-6">
-            {/* Our Large Amount Input */}
+          <DialogBody className="space-y-4">
+            {/* Amount Input */}
             <div className="space-y-1.5">
               <Label htmlFor="credit-amount" className="text-xs font-semibold text-muted-foreground">
                 Credit Amount
@@ -104,6 +109,21 @@ export const CreditBalanceModal: React.FC<CreditBalanceModalProps> = ({
                   className="pl-2 pr-0 text-right font-bold tabular-nums text-lg sm:text-xl h-11 bg-transparent border-0 shadow-none focus-visible:ring-0 text-foreground placeholder:text-muted-foreground/30"
                 />
               </div>
+            </div>
+
+            {/* Optional Reason Input */}
+            <div className="space-y-1.5">
+              <Label htmlFor="credit-reason" className="text-xs font-semibold text-muted-foreground">
+                Reason / Note (Optional)
+              </Label>
+              <Input
+                id="credit-reason"
+                type="text"
+                placeholder="e.g. Salary, ATM Cash Deposit, Refund"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="h-10 rounded-xl text-xs sm:text-sm font-medium px-3.5"
+              />
             </div>
 
             {/* Before and After Card with floating badge */}
