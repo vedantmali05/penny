@@ -54,19 +54,20 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         </section>
 
         {/* Mobile View Feed Section */}
-        <section className="mt-6 p-4 sm:p-5 rounded-3xl bg-card border border-border/40 shadow-2xs space-y-4">
+        <section className="mt-6 p-4 sm:p-5 rounded-3xl bg-card border border-border/40 shadow-2xs space-y-4 overflow-hidden">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
-            <div className="flex items-center justify-between gap-2">
-              <TabsList>
-                <TabsTrigger value="expenses">Expenses</TabsTrigger>
-                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
-                <TabsTrigger value="all">All</TabsTrigger>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <TabsList className="h-9 p-1">
+                <TabsTrigger value="expenses" className="px-2.5 sm:px-3 text-xs sm:text-sm">Expenses</TabsTrigger>
+                <TabsTrigger value="balance-updates" className="px-2.5 sm:px-3 text-xs sm:text-sm">Balance Updates</TabsTrigger>
+                <TabsTrigger value="all" className="px-2.5 sm:px-3 text-xs sm:text-sm">All</TabsTrigger>
               </TabsList>
 
               {activeTab === 'expenses' && (
-                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-3.5 font-medium">
-                  <Plus className="size-4" />
-                  <span>Add Expense</span>
+                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-3 sm:px-3.5 h-9 text-xs sm:text-sm font-medium cursor-pointer">
+                  <Plus className="size-4 stroke-[2.5]" />
+                  <span className="hidden sm:inline">Add Expense</span>
+                  <span className="sm:hidden">Add</span>
                 </Button>
               )}
             </div>
@@ -114,17 +115,18 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         {/* Right Pane: Tabbed Feed Stream wrapped in opaque card */}
         <section className="md:col-span-7 lg:col-span-8 xl:col-span-8 p-5 sm:p-6 rounded-3xl bg-card border border-border/40 shadow-2xs min-w-0">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
-            <div className="flex items-center justify-between gap-4">
-              <TabsList>
-                <TabsTrigger value="expenses">Expenses</TabsTrigger>
-                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
-                <TabsTrigger value="all">All</TabsTrigger>
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+              <TabsList className="h-9 p-1">
+                <TabsTrigger value="expenses" className="px-2.5 sm:px-3 text-xs sm:text-sm">Expenses</TabsTrigger>
+                <TabsTrigger value="balance-updates" className="px-2.5 sm:px-3 text-xs sm:text-sm">Balance Updates</TabsTrigger>
+                <TabsTrigger value="all" className="px-2.5 sm:px-3 text-xs sm:text-sm">All</TabsTrigger>
               </TabsList>
 
               {activeTab === 'expenses' && (
-                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-3.5 font-medium">
-                  <Plus className="size-4" />
-                  <span>Add Expense</span>
+                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-3 sm:px-3.5 h-9 text-xs sm:text-sm font-medium cursor-pointer">
+                  <Plus className="size-4 stroke-[2.5]" />
+                  <span className="hidden md:hidden lg:inline">Add Expense</span>
+                  <span className="lg:hidden font-medium">Add</span>
                 </Button>
               )}
             </div>
