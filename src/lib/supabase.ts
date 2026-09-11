@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { v4 as uuidv4 } from 'uuid';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
 const supabaseAnonKey =
@@ -8,7 +9,18 @@ const supabaseAnonKey =
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-let cachedUserId: string = 'local-user';
+// Persistent fallback UUID for offline/single-user mode to satisfy PostgreSQL UUID foreign keys
+function getOrCreateFallbackUuid(): string {
+  const STORAGE_KEY = 'penny_fallback_user_id';
+  let fallbackId = localStorage.getItem(STORAGE_KEY);
+  if (!fallbackId || fallbackId === 'local-user') {
+    fallbackId = uuidv4();
+    localStorage.setItem(STORAGE_KEY, fallbackId);
+  }
+  return fallbackId;
+}
+
+let cachedUserId: string = getOrCreateFallbackUuid();
 
 export function getAuthUserId(): string {
   return cachedUserId;
@@ -16,7 +28,7 @@ export function getAuthUserId(): string {
 
 export async function ensureAuth(): Promise<string> {
   if (supabaseUrl.includes('placeholder.supabase.co')) {
-    return 'local-user';
+    return cachedUserId;
   }
   try {
     // 1. Check existing session first
@@ -33,7 +45,7 @@ export async function ensureAuth(): Promise<string> {
       return cachedUserId;
     }
 
-    // 3. Fallback: Silent single-user owner authentication if Anonymous auth is disabled in Supabase
+    // 3. Fallback: Silent single-user owner authentication
     const ownerEmail = 'owner@penny.app';
     const ownerPassword = 'penny-solo-ledger-auth-2026';
 
@@ -58,15 +70,23 @@ export async function ensureAuth(): Promise<string> {
       return cachedUserId;
     }
 
-    console.warn(
-      'All auth methods failed, falling back to local-user:',
-      anonError?.message,
-      signInError?.message,
-      signUpError?.message
-    );
-    return 'local-user';
+    // Log diagnostic assistance for project configuration
+    if (anonError?.code === 'anonymous_provider_disabled') {
+      console.warn(
+        '[Penny Auth] Anonymous sign-ins are disabled in your Supabase project. ' +
+        'Enable Anonymous Auth under Supabase Dashboard -> Auth -> Providers -> Anonymous for effortless sync.'
+      );
+    }
+    if (signInError?.code === 'email_not_confirmed' || signUpError?.code === 'over_email_send_rate_limit') {
+      console.warn(
+        '[Penny Auth] Email confirmation is enabled or rate-limited. ' +
+        'Disable "Confirm Email" under Supabase Dashboard -> Auth -> Providers -> Email.'
+      );
+    }
+
+    return cachedUserId;
   } catch (err) {
-    console.warn('Auth check error, fallback to local-user:', err);
-    return 'local-user';
+    console.warn('[Penny Auth] Unexpected auth check error, using fallback UUID:', err);
+    return cachedUserId;
   }
 }

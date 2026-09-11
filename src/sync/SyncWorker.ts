@@ -117,12 +117,12 @@ export class SyncWorker {
           if (operation === 'INSERT' || operation === 'UPDATE') {
             const transformed = toSnakeCase(tableName, payload);
 
-            // Ensure valid UUID for user_id to pass RLS and avoid UUID syntax errors
+            // Ensure valid UUID for user_id to pass PostgreSQL type checks
             let currentUserId = getAuthUserId();
-            if (!currentUserId || currentUserId === 'local-user') {
+            if (!currentUserId) {
               currentUserId = await ensureAuth();
             }
-            if (currentUserId && currentUserId !== 'local-user') {
+            if (currentUserId) {
               transformed.user_id = currentUserId;
             }
 
