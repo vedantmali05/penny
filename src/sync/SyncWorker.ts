@@ -1,8 +1,7 @@
-import { supabase } from '../lib/supabase';
+import { supabase, getAuthUserId, ensureAuth } from '../lib/supabase';
 import { SyncQueue } from './SyncQueue';
-import { detectConflicts } from './ConflictDetector';
 import { db } from '../db/db';
-import type { Transaction, SyncEntityTable } from '../types';
+import type { SyncEntityTable } from '../types';
 
 function toSnakeCase(tableName: SyncEntityTable, record: any): any {
   const maps: Record<string, Record<string, string>> = {
@@ -50,6 +49,52 @@ function toSnakeCase(tableName: SyncEntityTable, record: any): any {
   return result;
 }
 
+function toCamelCase(tableName: SyncEntityTable, record: any): any {
+  const maps: Record<string, Record<string, string>> = {
+    accounts: {
+      user_id: 'userId',
+      current_balance: 'currentBalance',
+      is_default: 'isDefault',
+      client_updated_at: 'clientUpdatedAt',
+      is_deleted: 'isDeleted',
+    },
+    transactions: {
+      user_id: 'userId',
+      account_id: 'accountId',
+      raw_expression: 'rawExpression',
+      mutation_type: 'mutationType',
+      client_updated_at: 'clientUpdatedAt',
+      is_deleted: 'isDeleted',
+    },
+    debts: {
+      user_id: 'userId',
+      person_id: 'personId',
+      person_name: 'personName',
+      remaining_amount: 'remainingAmount',
+      balance_deductible: 'balanceDeductible',
+      settlement_account_id: 'settlementAccountId',
+      source_account_id: 'sourceAccountId',
+      raw_expression: 'rawExpression',
+      settled_at: 'settledAt',
+      client_updated_at: 'clientUpdatedAt',
+      is_deleted: 'isDeleted',
+    },
+    people: {
+      user_id: 'userId',
+      avatar_seed: 'avatarSeed',
+      color_theme: 'colorTheme',
+      client_updated_at: 'clientUpdatedAt',
+      is_deleted: 'isDeleted',
+    },
+  };
+  const fieldMap = maps[tableName] ?? {};
+  const result: any = {};
+  for (const [key, value] of Object.entries(record)) {
+    result[fieldMap[key] ?? key] = value;
+  }
+  return result;
+}
+
 export class SyncWorker {
   private static isFlushing = false;
   private static MAX_ATTEMPTS = 5;
@@ -63,7 +108,6 @@ export class SyncWorker {
 
       for (const item of items) {
         if (item.attempts >= this.MAX_ATTEMPTS) {
-          // Skip permanently failing items beyond retry cap
           continue;
         }
 
@@ -72,6 +116,16 @@ export class SyncWorker {
 
           if (operation === 'INSERT' || operation === 'UPDATE') {
             const transformed = toSnakeCase(tableName, payload);
+
+            // Ensure valid UUID for user_id to pass RLS and avoid UUID syntax errors
+            let currentUserId = getAuthUserId();
+            if (!currentUserId || currentUserId === 'local-user') {
+              currentUserId = await ensureAuth();
+            }
+            if (currentUserId && currentUserId !== 'local-user') {
+              transformed.user_id = currentUserId;
+            }
+
             const { error } = await supabase
               .from(tableName)
               .upsert(transformed);
@@ -98,26 +152,41 @@ export class SyncWorker {
     }
   }
 
-  /**
-   * Processes incoming remote transactions and runs ConflictDetector against local Dexie transactions.
-   */
-  static async processIncomingTransactions(incoming: Transaction[]): Promise<void> {
-    const local = await db.transactions.filter((t) => !t.isDeleted).toArray();
-    const clusters = detectConflicts(incoming, local);
-
-    for (const cluster of clusters) {
-      await db.conflictClusters.put(cluster);
+  static async handleRemoteChange(tableName: SyncEntityTable, payload: any): Promise<void> {
+    if (!payload.new) return;
+    const camel = toCamelCase(tableName, payload.new);
+    const table = db[tableName] as any;
+    if (table) {
+      const existing = await table.get(camel.id);
+      if (!existing || (camel.clientUpdatedAt && camel.clientUpdatedAt >= (existing.clientUpdatedAt || 0))) {
+        await table.put(camel);
+      }
     }
   }
 
-  /**
-   * Starts event listeners for automatic queue flushing when online.
-   */
+  static subscribeToRealtime(): void {
+    const tables: SyncEntityTable[] = ['accounts', 'transactions', 'debts', 'people'];
+    for (const table of tables) {
+      supabase
+        .channel(`public:${table}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table }, async (payload) => {
+          await SyncWorker.handleRemoteChange(table, payload);
+        })
+        .subscribe();
+    }
+  }
+
   static startSyncListeners(): void {
     if (typeof window !== 'undefined') {
       window.addEventListener('online', () => {
         SyncWorker.flush();
       });
+      // Automatic background sync every 3 seconds
+      setInterval(() => {
+        SyncWorker.flush();
+      }, 3000);
     }
+    SyncWorker.subscribeToRealtime();
+    SyncWorker.flush();
   }
 }

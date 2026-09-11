@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudCheck, CloudUpload, CloudAlert } from 'lucide-react';
+import { CloudCheck, CloudUpload } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { SidebarTrigger } from '../ui/sidebar';
 
@@ -8,13 +8,11 @@ export type SyncStatus = 'SYNCED' | 'PENDING' | 'CONFLICT';
 interface TopHeaderProps {
   syncStatus?: SyncStatus;
   pendingCount?: number;
-  onOpenSyncPage?: () => void;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   syncStatus = 'SYNCED',
   pendingCount = 0,
-  onOpenSyncPage,
 }) => {
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between px-4 md:px-6 py-3.5 bg-card/80 backdrop-blur-md border-b border-border/60">
@@ -28,12 +26,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </Badge>
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenSyncPage}
-        className="cursor-pointer transition-transform active:scale-95"
-        title="Sync Status & Conflict Resolution"
-      >
+      <div className="flex items-center" title="Automatic Cloud Sync Active">
         {syncStatus === 'SYNCED' && (
           <Badge variant="emerald" role="status" aria-label="Database Synced">
             <CloudCheck className="size-3.5" />
@@ -43,16 +36,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         {syncStatus === 'PENDING' && (
           <Badge variant="amber" role="status" aria-label="Sync Pending">
             <CloudUpload className="size-3.5 animate-pulse" />
-            <span>{pendingCount} pending</span>
+            <span>{pendingCount} syncing...</span>
           </Badge>
         )}
         {syncStatus === 'CONFLICT' && (
-          <Badge variant="destructive" role="status" aria-label="Sync Conflict Detected">
-            <CloudAlert className="size-3.5" />
-            <span>Conflict Detected</span>
+          <Badge variant="amber" role="status" aria-label="Auto Sync Active">
+            <CloudUpload className="size-3.5 animate-pulse" />
+            <span>Syncing</span>
           </Badge>
         )}
-      </button>
+      </div>
     </header>
   );
 };

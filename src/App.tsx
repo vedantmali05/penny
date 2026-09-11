@@ -115,13 +115,6 @@ export function App() {
             <TopHeader
               syncStatus={pendingSyncCount > 0 ? 'PENDING' : 'SYNCED'}
               pendingCount={pendingSyncCount}
-              onOpenSyncPage={() => {
-                if (location.pathname === '/sync') {
-                  navigate(-1);
-                } else {
-                  navigate('/sync');
-                }
-              }}
             />
 
             <main className="flex-1 w-full max-w-none px-4 md:px-6 py-6">

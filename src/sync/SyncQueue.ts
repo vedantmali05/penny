@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/db';
+import { SyncWorker } from './SyncWorker';
 import type { SyncQueueItem, SyncEntityTable, SyncOperation } from '../types';
 
 export class SyncQueue {
@@ -20,6 +21,7 @@ export class SyncQueue {
     };
 
     await db.syncQueue.add(queueItem);
+    SyncWorker.flush().catch((err) => console.warn('Auto sync flush error:', err));
     return queueItem;
   }
 
