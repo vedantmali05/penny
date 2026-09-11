@@ -144,6 +144,7 @@ export class SyncWorker {
           await SyncQueue.remove(item.queueId);
         } catch (err: any) {
           const msg = err?.message || 'Supabase sync failed';
+          console.error(`SyncWorker error for ${item.tableName} (${item.entityId}):`, msg, err);
           await SyncQueue.recordFailure(item.queueId, msg);
         }
       }
