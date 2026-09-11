@@ -45,7 +45,7 @@ export async function ensureAuth(): Promise<string> {
       return cachedUserId;
     }
 
-    // 3. Fallback: Silent single-user owner authentication
+    // 3. Fallback: Silent single-user owner authentication if account exists
     const ownerEmail = 'owner@penny.app';
     const ownerPassword = 'penny-solo-ledger-auth-2026';
 
@@ -59,27 +59,16 @@ export async function ensureAuth(): Promise<string> {
       return cachedUserId;
     }
 
-    // 4. If owner account doesn't exist yet, sign up automatically
-    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-      email: ownerEmail,
-      password: ownerPassword,
-    });
-
-    if (!signUpError && signUpData?.user) {
-      cachedUserId = signUpData.user.id;
-      return cachedUserId;
-    }
-
     // Log diagnostic assistance for project configuration
     if (anonError?.code === 'anonymous_provider_disabled') {
       console.warn(
         '[Penny Auth] Anonymous sign-ins are disabled in your Supabase project. ' +
-        'Enable Anonymous Auth under Supabase Dashboard -> Auth -> Providers -> Anonymous for effortless sync.'
+        'Enable Anonymous Auth under Supabase Dashboard -> Auth -> Providers -> Anonymous for zero-email sync.'
       );
     }
-    if (signInError?.code === 'email_not_confirmed' || signUpError?.code === 'over_email_send_rate_limit') {
+    if (signInError?.code === 'email_not_confirmed') {
       console.warn(
-        '[Penny Auth] Email confirmation is enabled or rate-limited. ' +
+        '[Penny Auth] Email confirmation is enabled. ' +
         'Disable "Confirm Email" under Supabase Dashboard -> Auth -> Providers -> Email.'
       );
     }
