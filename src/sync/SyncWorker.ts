@@ -108,14 +108,28 @@ export class SyncWorker {
 
       for (const item of items) {
         if (item.attempts >= this.MAX_ATTEMPTS) {
+          // Remove items that reached max attempts
+          await SyncQueue.remove(item.queueId);
           continue;
         }
 
         try {
-          const { tableName, operation, payload } = item;
+          const { tableName, operation, entityId, payload } = item;
 
           if (operation === 'INSERT' || operation === 'UPDATE') {
-            const transformed = toSnakeCase(tableName, payload);
+            // Fetch full record from local IndexedDB to guarantee all required NOT NULL columns exist
+            const table = db[tableName] as any;
+            const fullLocalRecord = table ? await table.get(entityId) : null;
+            const recordToSync = fullLocalRecord ? { ...fullLocalRecord, ...payload } : payload;
+
+            // If entity no longer exists locally or lacks required columns for accounts, discard broken queue item
+            if (tableName === 'accounts' && !recordToSync?.name) {
+              console.warn(`[SyncWorker] Discarding invalid account payload missing name for ID ${entityId}`);
+              await SyncQueue.remove(item.queueId);
+              continue;
+            }
+
+            const transformed = toSnakeCase(tableName, recordToSync);
 
             // Ensure valid UUID for user_id to pass PostgreSQL type checks
             let currentUserId = getAuthUserId();
@@ -135,7 +149,7 @@ export class SyncWorker {
             const { error } = await supabase
               .from(tableName)
               .delete()
-              .eq('id', item.entityId);
+              .eq('id', entityId);
 
             if (error) throw error;
           }
@@ -182,10 +196,10 @@ export class SyncWorker {
       window.addEventListener('online', () => {
         SyncWorker.flush();
       });
-      // Automatic background sync every 3 seconds
+      // Reduced sync polling frequency from 3s to 30s to conserve bandwidth and prevent API spamming
       setInterval(() => {
         SyncWorker.flush();
-      }, 3000);
+      }, 30000);
     }
     SyncWorker.subscribeToRealtime();
     SyncWorker.flush();

@@ -33,13 +33,28 @@ export class SyncQueue {
     await db.syncQueue.delete(queueId);
   }
 
+  static async clearQueue(): Promise<void> {
+    await db.syncQueue.clear();
+  }
+
   static async recordFailure(queueId: string, errorMsg: string): Promise<void> {
     const item = await db.syncQueue.get(queueId);
     if (item) {
-      await db.syncQueue.update(queueId, {
-        attempts: item.attempts + 1,
-        lastError: errorMsg,
-      });
+      const nextAttempts = item.attempts + 1;
+      if (nextAttempts >= 5) {
+        // Discard item after 5 failed attempts to prevent infinite retry loops and network spam
+        console.warn(`[SyncQueue] Discarding entity ${item.entityId} from ${item.tableName} after 5 failed attempts.`);
+        await db.syncQueue.delete(queueId);
+      } else {
+        await db.syncQueue.update(queueId, {
+          attempts: nextAttempts,
+          lastError: errorMsg,
+        });
+      }
     }
   }
+}
+
+if (typeof window !== 'undefined') {
+  (window as any).clearSyncQueue = () => SyncQueue.clearQueue();
 }
