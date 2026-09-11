@@ -24,10 +24,12 @@ function toSnakeCase(tableName: SyncEntityTable, record: any): any {
     debts: {
       userId: 'user_id',
       personId: 'person_id',
+      personName: 'person_name',
       remainingAmount: 'remaining_amount',
       balanceDeductible: 'balance_deductible',
       settlementAccountId: 'settlement_account_id',
       sourceAccountId: 'source_account_id',
+      rawExpression: 'raw_expression',
       settledAt: 'settled_at',
       clientUpdatedAt: 'client_updated_at',
       isDeleted: 'is_deleted',
