@@ -6,8 +6,10 @@ import App from './App.tsx'
 import { initPerformanceMode } from './lib/performance'
 import { ensureAuth } from './lib/supabase'
 import { SyncWorker } from './sync/SyncWorker'
+import { initCapacitorShell } from './lib/capacitor'
 
 initPerformanceMode()
+initCapacitorShell()
 
 ensureAuth().then(() => {
   SyncWorker.startSyncListeners()

@@ -31,24 +31,22 @@ export async function ensureAuth(): Promise<string> {
     return cachedUserId;
   }
   try {
-    // 1. Check existing session first
+    const ownerEmail = 'solo@penny.app';
+    const ownerPassword = 'penny-solo-ledger-2026';
+
+    // 1. Check existing session - enforce solo@penny.app user session
     const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
+    if (session?.user?.email === ownerEmail) {
       cachedUserId = session.user.id;
       return cachedUserId;
     }
 
-    // 2. Try anonymous sign-in
-    const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
-    if (!anonError && anonData?.user) {
-      cachedUserId = anonData.user.id;
-      return cachedUserId;
+    // Sign out any stale or anonymous session to ensure 100% device alignment
+    if (session) {
+      await supabase.auth.signOut();
     }
 
-    // 3. Fallback: Silent single-user owner authentication if account exists
-    const ownerEmail = 'owner@penny.app';
-    const ownerPassword = 'penny-solo-ledger-auth-2026';
-
+    // 2. Silent single-user owner authentication across devices
     const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
       email: ownerEmail,
       password: ownerPassword,
@@ -59,18 +57,15 @@ export async function ensureAuth(): Promise<string> {
       return cachedUserId;
     }
 
-    // Log diagnostic assistance for project configuration
-    if (anonError?.code === 'anonymous_provider_disabled') {
-      console.warn(
-        '[Penny Auth] Anonymous sign-ins are disabled in your Supabase project. ' +
-        'Enable Anonymous Auth under Supabase Dashboard -> Auth -> Providers -> Anonymous for zero-email sync.'
-      );
-    }
-    if (signInError?.code === 'email_not_confirmed') {
-      console.warn(
-        '[Penny Auth] Email confirmation is enabled. ' +
-        'Disable "Confirm Email" under Supabase Dashboard -> Auth -> Providers -> Email.'
-      );
+    // If account doesn't exist yet, create it
+    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+      email: ownerEmail,
+      password: ownerPassword,
+    });
+
+    if (!signUpError && signUpData?.user) {
+      cachedUserId = signUpData.user.id;
+      return cachedUserId;
     }
 
     return cachedUserId;

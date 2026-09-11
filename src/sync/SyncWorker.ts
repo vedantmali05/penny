@@ -167,6 +167,58 @@ export class SyncWorker {
     }
   }
 
+  static async pushLocalToRemote(): Promise<void> {
+    if (!navigator.onLine) return;
+    const currentUserId = getAuthUserId();
+    if (!currentUserId) return;
+
+    const tables: SyncEntityTable[] = ['accounts', 'transactions', 'debts', 'people'];
+
+    for (const tableName of tables) {
+      try {
+        const table = db[tableName] as any;
+        if (!table) continue;
+        const localRecords = await table.toArray();
+
+        for (const record of localRecords) {
+          const transformed = toSnakeCase(tableName, record);
+          transformed.user_id = currentUserId;
+          await supabase.from(tableName).upsert(transformed);
+        }
+      } catch (err) {
+        console.warn(`[SyncWorker] Push local to remote error for ${tableName}:`, err);
+      }
+    }
+  }
+
+  static async pullAllFromRemote(): Promise<void> {
+    if (!navigator.onLine) return;
+    const tables: SyncEntityTable[] = ['accounts', 'transactions', 'debts', 'people'];
+
+    for (const tableName of tables) {
+      try {
+        const { data, error } = await supabase
+          .from(tableName)
+          .select('*');
+
+        if (error || !data) continue;
+
+        const table = db[tableName] as any;
+        if (!table) continue;
+
+        for (const remoteRow of data) {
+          const camel = toCamelCase(tableName, remoteRow);
+          const existing = await table.get(camel.id);
+          if (!existing || (camel.clientUpdatedAt && camel.clientUpdatedAt >= (existing.clientUpdatedAt || 0))) {
+            await table.put(camel);
+          }
+        }
+      } catch (err) {
+        console.warn(`[SyncWorker] Failed pulling ${tableName} from remote:`, err);
+      }
+    }
+  }
+
   static async handleRemoteChange(tableName: SyncEntityTable, payload: any): Promise<void> {
     if (!payload.new) return;
     const camel = toCamelCase(tableName, payload.new);
@@ -194,14 +246,19 @@ export class SyncWorker {
   static startSyncListeners(): void {
     if (typeof window !== 'undefined') {
       window.addEventListener('online', () => {
-        SyncWorker.flush();
+        SyncWorker.pushLocalToRemote()
+          .then(() => SyncWorker.flush())
+          .then(() => SyncWorker.pullAllFromRemote());
       });
-      // Reduced sync polling frequency from 3s to 30s to conserve bandwidth and prevent API spamming
       setInterval(() => {
-        SyncWorker.flush();
+        SyncWorker.pushLocalToRemote()
+          .then(() => SyncWorker.flush())
+          .then(() => SyncWorker.pullAllFromRemote());
       }, 30000);
     }
     SyncWorker.subscribeToRealtime();
-    SyncWorker.flush();
+    SyncWorker.pushLocalToRemote()
+      .then(() => SyncWorker.flush())
+      .then(() => SyncWorker.pullAllFromRemote());
   }
 }
