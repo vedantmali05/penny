@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { toast } from 'sonner';
@@ -6,7 +6,6 @@ import { AccountRepository } from './db/AccountRepository';
 import { TransactionRepository } from './db/TransactionRepository';
 import { DueRepository } from './db/DueRepository';
 import { db } from './db/db';
-import { getAuthUserId } from './lib/supabase';
 
 import { TopHeader } from './components/layout/TopHeader';
 import { AppSidebar } from './components/layout/AppSidebar';
@@ -49,70 +48,7 @@ export function App() {
 
   const activeTab = getActiveTabFromPath(location.pathname);
 
-  // Seed default data if database is completely empty on first launch
-  useEffect(() => {
-    async function seedDefaults() {
-      const existingAccs = await AccountRepository.getAccounts();
-      if (existingAccs.length === 0) {
-        const hdfc = await AccountRepository.createAccount({
-          userId: getAuthUserId(),
-          name: 'HDFC Bank',
-          type: 'BANK',
-          currentBalance: 24500,
-          isDefault: true,
-        });
 
-        const cash = await AccountRepository.createAccount({
-          userId: getAuthUserId(),
-          name: 'Cash',
-          type: 'CASH',
-          currentBalance: 1200,
-          isDefault: false,
-        });
-
-        await AccountRepository.createAccount({
-          userId: getAuthUserId(),
-          name: 'PhonePe',
-          type: 'UPI_WALLET',
-          currentBalance: 3500,
-          isDefault: false,
-        });
-
-        // Seed transactions
-        await TransactionRepository.addTransaction({
-          userId: getAuthUserId(),
-          accountId: hdfc.id,
-          amount: 75,
-          rawExpression: '20*3 + 15',
-          label: 'Chai & Snacks',
-          mutationType: 'DEBIT',
-          timestamp: Date.now() - 3600000,
-        });
-
-        await TransactionRepository.addTransaction({
-          userId: getAuthUserId(),
-          accountId: cash.id,
-          amount: 500,
-          label: 'Petrol',
-          mutationType: 'DEBIT',
-          timestamp: Date.now() - 86400000,
-        });
-
-        // Seed owes
-        await DueRepository.createDebt({
-          userId: getAuthUserId(),
-          personName: 'Rahul',
-          label: 'Dinner Split',
-          amount: 250,
-          remainingAmount: 250,
-          direction: 'OWED_BY_CONTACT',
-          balanceDeductible: false,
-          status: 'UNSETTLED',
-        });
-      }
-    }
-    seedDefaults();
-  }, []);
 
   const totalBalance = accounts.reduce((acc, a) => acc + a.currentBalance, 0);
 

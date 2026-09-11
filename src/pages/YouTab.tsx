@@ -82,6 +82,40 @@ export const YouTab: React.FC<YouTabProps> = ({
           </div>
         )}
       </Card>
+      {/* Reset System Data */}
+      <Card className="p-5 space-y-3 border-destructive/20 bg-destructive/5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-destructive">Reset All System Data</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Clear all accounts, transactions, and dues to start completely fresh.
+            </p>
+          </div>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={async () => {
+              if (
+                window.confirm(
+                  'Are you sure you want to reset all local data? This will clear all accounts, transactions, and dues so you can start from scratch.'
+                )
+              ) {
+                const { db } = await import('../db/db');
+                await db.accounts.clear();
+                await db.transactions.clear();
+                await db.debts.clear();
+                await db.people.clear();
+                await db.syncQueue.clear();
+                await db.conflictClusters.clear();
+                window.location.href = '/';
+              }
+            }}
+            className="shrink-0 font-semibold cursor-pointer"
+          >
+            Reset Data
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 };
