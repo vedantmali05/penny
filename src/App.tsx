@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { toast } from 'sonner';
@@ -32,6 +32,24 @@ export function App() {
   // Transaction Edit Modal state
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+
+  // Auto reset client IndexedDB database to zero
+  useEffect(() => {
+    async function performFullReset() {
+      const resetDone = localStorage.getItem('penny_data_reset_v2');
+      if (!resetDone) {
+        await db.accounts.clear();
+        await db.transactions.clear();
+        await db.debts.clear();
+        await db.people.clear();
+        await db.syncQueue.clear();
+        await db.conflictClusters.clear();
+        localStorage.setItem('penny_data_reset_v2', 'true');
+        window.location.reload();
+      }
+    }
+    performFullReset();
+  }, []);
 
   // Live queries from Dexie.js
   const accounts = useLiveQuery(() => AccountRepository.getAccounts()) || [];
