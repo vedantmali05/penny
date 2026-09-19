@@ -73,7 +73,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
       setShowRecordOnlyAlert(false);
       setShowRecordToDebitAlert(false);
     }
-  }, [editingTransaction, isOpen, accounts]);
+  }, [editingTransaction, isOpen]);
 
   useEffect(() => {
     if (parsedList.length > 0 && accounts.length > 0) {
