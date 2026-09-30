@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Pencil } from 'lucide-react';
+import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Pencil, Check } from 'lucide-react';
 import { formatCurrency, formatTime } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import type { Transaction } from '../../types';
@@ -8,6 +8,9 @@ interface TransactionItemProps {
   transaction: Transaction;
   accountName?: string;
   onEdit?: () => void;
+  isSelectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: () => void;
 }
 
 const cleanAccountName = (name?: string) => {
@@ -19,6 +22,9 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   transaction,
   accountName,
   onEdit,
+  isSelectionMode = false,
+  isSelected = false,
+  onToggleSelect,
 }) => {
   const isCredit = transaction.mutationType === 'CREDIT';
   const isTransfer = transaction.mutationType === 'TRANSFER';
@@ -27,17 +33,39 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
   const displayLabel = isTransfer ? 'Transfer' : transaction.label;
 
+  const handleClick = () => {
+    if (isSelectionMode) {
+      onToggleSelect?.();
+    } else if (isEditable) {
+      onEdit?.();
+    }
+  };
+
   return (
     <div
-      onClick={isEditable ? onEdit : undefined}
+      onClick={handleClick}
       className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl transition-all ${
-        isRecordOnly
+        isSelected
+          ? 'bg-primary/10 border-primary/50 shadow-xs ring-1 ring-primary/30'
+          : isRecordOnly
           ? 'bg-muted/25 border border-dashed border-border/70 hover:bg-muted/45 hover:border-border'
           : 'bg-secondary/60 border border-border/40 hover:bg-secondary/90'
-      } ${isEditable ? 'cursor-pointer' : 'cursor-default'}`}
+      } ${isSelectionMode || isEditable ? 'cursor-pointer' : 'cursor-default'}`}
     >
-      {/* Left side: Icon + Title & Metadata */}
+      {/* Left side: Checkbox (if selecting) + Icon + Title & Metadata */}
       <div className="flex items-center gap-3 min-w-0">
+        {isSelectionMode && (
+          <div
+            className={`size-5 rounded-md border transition-all shrink-0 flex items-center justify-center ${
+              isSelected
+                ? 'bg-primary border-primary text-primary-foreground'
+                : 'border-muted-foreground/40 bg-background/50 hover:border-foreground/60'
+            }`}
+          >
+            {isSelected && <Check className="size-3.5 stroke-[3]" />}
+          </div>
+        )}
+
         <div
           className={`flex size-9 items-center justify-center rounded-lg border shrink-0 ${
             isTransfer
@@ -125,7 +153,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           )}
         </div>
 
-        {isEditable && (
+        {!isSelectionMode && isEditable && (
           <div className="p-1.5 rounded-lg bg-muted/60 text-muted-foreground group-hover:text-foreground group-hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0">
             <Pencil className="size-3.5" />
           </div>
