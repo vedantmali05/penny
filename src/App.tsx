@@ -13,7 +13,6 @@ import { MobileNav } from './components/layout/MobileNav';
 
 import { HomeTab } from './pages/HomeTab';
 import { DueTab } from './pages/DueTab';
-import { YouTab } from './pages/YouTab';
 import { ConflictResolutionPage } from './pages/ConflictResolutionPage';
 import { AccountManagementPage } from './pages/AccountManagementPage';
 
@@ -60,13 +59,10 @@ export function App() {
   // Determine active tab from path
   const getActiveTabFromPath = (path: string): TabType => {
     if (path.startsWith('/due') || path.startsWith('/owe')) return 'due';
-    if (path.startsWith('/you')) return 'you';
     return 'home';
   };
 
   const activeTab = getActiveTabFromPath(location.pathname);
-
-
 
   const totalBalance = accounts.reduce((acc, a) => acc + a.currentBalance, 0);
 
@@ -92,7 +88,6 @@ export function App() {
   const handleTabChange = (tab: TabType) => {
     if (tab === 'home') navigate('/');
     else if (tab === 'due' || tab === 'owe') navigate('/due');
-    else if (tab === 'you') navigate('/you');
   };
 
   return (
@@ -126,7 +121,7 @@ export function App() {
                       accounts={accounts}
                       transactions={transactions}
                       totalBalance={totalBalance}
-                      onManageAccounts={() => navigate('/you')}
+                      onManageAccounts={handleAddAccount}
                       onAddAccount={handleAddAccount}
                       onEditAccount={handleEditAccount}
                       onAddTransaction={handleAddTransaction}
@@ -155,17 +150,6 @@ export function App() {
                       accounts={accounts}
                       onPersonCreated={() => { }}
                       onToast={(msg) => toast.success(msg)}
-                    />
-                  }
-                />
-
-                <Route
-                  path="/you"
-                  element={
-                    <YouTab
-                      accounts={accounts}
-                      onEditAccount={handleEditAccount}
-                      onAddAccount={handleAddAccount}
                     />
                   }
                 />

@@ -17,7 +17,6 @@ import {
   Wallet,
   House,
   HeartHandshake,
-  CircleUserRound,
   PlusCircle,
   Landmark,
   Banknote,
@@ -99,17 +98,6 @@ export function AppSidebar({
                   )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  isActive={activeTab === 'you'}
-                  tooltip="Profile & Balances"
-                  onClick={() => onTabChange('you')}
-                >
-                  <CircleUserRound />
-                  <span>Profile & Balances</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -169,7 +157,7 @@ export function AppSidebar({
                     <SidebarMenuItem key={acc.id}>
                       <SidebarMenuButton
                         tooltip={`${acc.name}: ₹${acc.currentBalance.toLocaleString('en-IN')}`}
-                        onClick={() => onEditAccount ? onEditAccount(acc) : onTabChange('you')}
+                        onClick={() => onEditAccount?.(acc)}
                       >
                         <AccountIcon className="text-muted-foreground" />
                         <span className="truncate">{acc.name}</span>
@@ -187,28 +175,14 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              tooltip="Solo Ledger User"
-              onClick={() => onTabChange('you')}
-            >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xs">
-                P
-              </div>
-              <div className="grid flex-1 text-left text-xs leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate font-medium text-foreground">Solo Ledger User</span>
-                <span className="truncate text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-                  <ShieldCheck className="size-3" /> IndexedDB Active
-                </span>
-              </div>
-              <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100 group-data-[collapsible=icon]:hidden">
-                <span className="text-[10px]">⌘</span>B
-              </kbd>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <div className="px-3 py-2 flex items-center justify-between group-data-[collapsible=icon]:hidden">
+          <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
+            <ShieldCheck className="size-3.5 text-emerald-500" /> Dexie DB Active
+          </span>
+          <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+            <span className="text-[10px]">⌘</span>B
+          </kbd>
+        </div>
       </SidebarFooter>
 
       {/* Interactive Rail for Drag/Hover Resizing and Collapsing */}
