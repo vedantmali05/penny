@@ -21,10 +21,16 @@ export interface Account {
   isDeleted: boolean;
 }
 
+export interface SplitLeg {
+  accountId: string;
+  amount: number;
+}
+
 export interface Transaction {
   id: string;
   userId: string;
   accountId: string | null;
+  splits?: SplitLeg[];
   amount: number;
   rawExpression?: string;
   label: string;
@@ -34,6 +40,10 @@ export interface Transaction {
   clientUpdatedAt: number;
   isDeleted: boolean;
 }
+
+export const isSplitTransaction = (tx: Transaction): boolean =>
+  Array.isArray(tx.splits) && tx.splits.length > 1;
+
 
 export interface Person {
   id: string;
@@ -57,8 +67,8 @@ export interface Due {
   direction: DueDirection;
   balanceDeductible: boolean;
   status: DueStatus;
-  sourceAccountId?: string;
-  settlementAccountId?: string;
+  sourceAccountId?: string | null;
+  settlementAccountId?: string | null;
   settledAt?: number;
   clientUpdatedAt: number;
   isDeleted: boolean;

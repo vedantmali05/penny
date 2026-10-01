@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from './db';
-import type { Due, Transaction } from '../types';
+import type { Due, Transaction, SplitLeg } from '../types';
 import { getAuthUserId } from '../lib/supabase';
 import { SyncQueue } from '../sync/SyncQueue';
 
@@ -201,6 +201,95 @@ export class DueRepository {
             currentBalance: updatedBal,
             clientUpdatedAt: now,
           });
+        }
+      }
+    });
+
+    return result;
+  }
+
+  static async settleDebtWithSplits(
+    debtId: string,
+    splits: SplitLeg[],
+    settleAmountInput?: number
+  ): Promise<{ fullySettled: boolean; remainingAmount: number }> {
+    const now = Date.now();
+    let result = { fullySettled: true, remainingAmount: 0 };
+
+    if (!splits || splits.length < 2) {
+      throw new Error('settleDebtWithSplits requires at least 2 split legs');
+    }
+
+    const totalSplitAmount = splits.reduce((acc, leg) => acc + leg.amount, 0);
+
+    await db.transaction('rw', db.debts, db.accounts, db.transactions, db.syncQueue, async () => {
+      const debt = await db.debts.get(debtId);
+      if (debt && !debt.isDeleted && debt.status !== 'SETTLED') {
+        const currentRemaining = debt.remainingAmount > 0 ? debt.remainingAmount : debt.amount;
+        const actualSettleAmount =
+          settleAmountInput && settleAmountInput > 0
+            ? Math.min(settleAmountInput, currentRemaining)
+            : currentRemaining;
+
+        if (Math.abs(totalSplitAmount - actualSettleAmount) > 0.01) {
+          throw new Error('Split legs sum must equal settlement amount');
+        }
+
+        const newRemainingAmount = Math.max(0, currentRemaining - actualSettleAmount);
+        const isFullySettled = newRemainingAmount === 0;
+        result = { fullySettled: isFullySettled, remainingAmount: newRemainingAmount };
+
+        const updatePayload = {
+          status: isFullySettled ? ('SETTLED' as const) : ('UNSETTLED' as const),
+          remainingAmount: newRemainingAmount,
+          settlementAccountId: null,
+          settledAt: isFullySettled ? now : (debt.settledAt || now),
+          clientUpdatedAt: now,
+        };
+
+        await db.debts.update(debtId, updatePayload);
+        await SyncQueue.enqueue('debts', debtId, 'UPDATE', {
+          id: debtId,
+          ...updatePayload,
+        });
+
+        const isReceive = debt.direction === 'OWED_BY_CONTACT';
+        const labelPrefix = isFullySettled
+          ? isReceive ? 'Settled Due' : 'Paid Due'
+          : isReceive ? 'Partial Due Settlement' : 'Partial Due Payment';
+
+        const newTxId = uuidv4();
+        const settlementTx: Transaction = {
+          id: newTxId,
+          userId: debt.userId || getAuthUserId(),
+          accountId: null,
+          splits,
+          amount: actualSettleAmount,
+          label: `${labelPrefix}: ${debt.label}`,
+          mutationType: isReceive ? 'CREDIT' : 'DEBIT',
+          timestamp: now,
+          clientUpdatedAt: now,
+          isDeleted: false,
+        };
+
+        await db.transactions.add(settlementTx);
+        await SyncQueue.enqueue('transactions', newTxId, 'INSERT', settlementTx);
+
+        for (const leg of splits) {
+          const balanceDelta = isReceive ? leg.amount : -leg.amount;
+          const acc = await db.accounts.get(leg.accountId);
+          if (acc && !acc.isDeleted) {
+            const updatedBal = acc.currentBalance + balanceDelta;
+            await db.accounts.update(leg.accountId, {
+              currentBalance: updatedBal,
+              clientUpdatedAt: now,
+            });
+            await SyncQueue.enqueue('accounts', leg.accountId, 'UPDATE', {
+              id: leg.accountId,
+              currentBalance: updatedBal,
+              clientUpdatedAt: now,
+            });
+          }
         }
       }
     });

@@ -5,6 +5,7 @@ import { AccountRepository } from '../AccountRepository';
 import { TransactionRepository } from '../TransactionRepository';
 import { DueRepository } from '../DueRepository';
 import { PersonRepository } from '../PersonRepository';
+import { isSplitTransaction } from '../../types';
 
 describe('Dexie Database & Repositories (Phase 1)', () => {
   beforeEach(async () => {
@@ -611,4 +612,226 @@ describe('Dexie Database & Repositories (Phase 1)', () => {
       expect(people[0].name).toBe('Sneha');
     });
   });
+
+  describe('Split Payment Transactions', () => {
+    it('addTransaction with splits debits each account and sets accountId to null', async () => {
+      const acc1 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Cash',
+        type: 'CASH',
+        currentBalance: 1000,
+        isDefault: true,
+      });
+      const acc2 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 2000,
+        isDefault: false,
+      });
+
+      const tx = await TransactionRepository.addTransaction({
+        userId: 'user-1',
+        accountId: acc1.id, // should be overridden to null by splits
+        amount: 150,
+        label: 'Groceries Split',
+        mutationType: 'DEBIT',
+        timestamp: Date.now(),
+        splits: [
+          { accountId: acc1.id, amount: 100 },
+          { accountId: acc2.id, amount: 50 },
+        ],
+      });
+
+      expect(tx.accountId).toBeNull();
+      expect(tx.splits).toHaveLength(2);
+      expect(isSplitTransaction(tx)).toBe(true);
+
+      const accounts = await AccountRepository.getAccounts();
+      expect(accounts.find((a) => a.id === acc1.id)?.currentBalance).toBe(900);
+      expect(accounts.find((a) => a.id === acc2.id)?.currentBalance).toBe(1950);
+    });
+
+    it('addTransaction throws if split amounts do not equal total amount', async () => {
+      const acc1 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Cash',
+        type: 'CASH',
+        currentBalance: 1000,
+        isDefault: true,
+      });
+      const acc2 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 2000,
+        isDefault: false,
+      });
+
+      await expect(
+        TransactionRepository.addTransaction({
+          userId: 'user-1',
+          accountId: null,
+          amount: 150,
+          label: 'Mismatched Split',
+          mutationType: 'DEBIT',
+          timestamp: Date.now(),
+          splits: [
+            { accountId: acc1.id, amount: 100 },
+            { accountId: acc2.id, amount: 100 }, // sum 200 != 150
+          ],
+        })
+      ).rejects.toThrow('Split legs sum must equal total amount');
+
+      // Balances remain untouched
+      const accounts = await AccountRepository.getAccounts();
+      expect(accounts.find((a) => a.id === acc1.id)?.currentBalance).toBe(1000);
+      expect(accounts.find((a) => a.id === acc2.id)?.currentBalance).toBe(2000);
+    });
+
+    it('updateTransaction reverts old split legs and applies new split legs', async () => {
+      const acc1 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Cash',
+        type: 'CASH',
+        currentBalance: 1000,
+        isDefault: true,
+      });
+      const acc2 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 2000,
+        isDefault: false,
+      });
+
+      // Create split: Cash 100, Bank 50 (balances: Cash=900, Bank=1950)
+      const tx = await TransactionRepository.addTransaction({
+        userId: 'user-1',
+        accountId: null,
+        amount: 150,
+        label: 'Dinner',
+        mutationType: 'DEBIT',
+        timestamp: Date.now(),
+        splits: [
+          { accountId: acc1.id, amount: 100 },
+          { accountId: acc2.id, amount: 50 },
+        ],
+      });
+
+      // Update split: Cash 30, Bank 120 (total 150)
+      await TransactionRepository.updateTransaction(tx.id, {
+        userId: 'user-1',
+        accountId: null,
+        amount: 150,
+        label: 'Updated Dinner',
+        mutationType: 'DEBIT',
+        timestamp: Date.now(),
+        splits: [
+          { accountId: acc1.id, amount: 30 },
+          { accountId: acc2.id, amount: 120 },
+        ],
+      });
+
+      const accounts = await AccountRepository.getAccounts();
+      expect(accounts.find((a) => a.id === acc1.id)?.currentBalance).toBe(970); // 1000 - 30
+      expect(accounts.find((a) => a.id === acc2.id)?.currentBalance).toBe(1880); // 2000 - 120
+    });
+
+    it('softDeleteAndRevertBalance restores balance for each split leg', async () => {
+      const acc1 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Cash',
+        type: 'CASH',
+        currentBalance: 1000,
+        isDefault: true,
+      });
+      const acc2 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 2000,
+        isDefault: false,
+      });
+
+      const tx = await TransactionRepository.addTransaction({
+        userId: 'user-1',
+        accountId: null,
+        amount: 200,
+        label: 'Shopping',
+        mutationType: 'DEBIT',
+        timestamp: Date.now(),
+        splits: [
+          { accountId: acc1.id, amount: 120 },
+          { accountId: acc2.id, amount: 80 },
+        ],
+      });
+
+      let accounts = await AccountRepository.getAccounts();
+      expect(accounts.find((a) => a.id === acc1.id)?.currentBalance).toBe(880);
+      expect(accounts.find((a) => a.id === acc2.id)?.currentBalance).toBe(1920);
+
+      await TransactionRepository.softDeleteAndRevertBalance(tx.id);
+
+      accounts = await AccountRepository.getAccounts();
+      expect(accounts.find((a) => a.id === acc1.id)?.currentBalance).toBe(1000);
+      expect(accounts.find((a) => a.id === acc2.id)?.currentBalance).toBe(2000);
+    });
+
+    it('settleDebtWithSplits debits multiple accounts and marks debt SETTLED', async () => {
+      const acc1 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Cash',
+        type: 'CASH',
+        currentBalance: 1000,
+        isDefault: true,
+      });
+      const acc2 = await AccountRepository.createAccount({
+        userId: 'user-1',
+        name: 'Bank',
+        type: 'BANK',
+        currentBalance: 2000,
+        isDefault: false,
+      });
+
+      const person = await PersonRepository.createPerson('Karan');
+
+      const debt = await DueRepository.createDebt({
+        userId: 'user-1',
+        personId: person.id,
+        personName: person.name,
+        label: 'Cab Split',
+        amount: 300,
+        remainingAmount: 300,
+        direction: 'OWED_TO_CONTACT',
+        balanceDeductible: false,
+        status: 'UNSETTLED',
+      });
+
+      const res = await DueRepository.settleDebtWithSplits(debt.id, [
+        { accountId: acc1.id, amount: 200 },
+        { accountId: acc2.id, amount: 100 },
+      ]);
+
+      expect(res.fullySettled).toBe(true);
+
+      const accounts = await AccountRepository.getAccounts();
+      expect(accounts.find((a) => a.id === acc1.id)?.currentBalance).toBe(800); // 1000 - 200
+      expect(accounts.find((a) => a.id === acc2.id)?.currentBalance).toBe(1900); // 2000 - 100
+
+      const txs = await TransactionRepository.getTransactions();
+      expect(txs.length).toBe(1);
+      expect(txs[0].accountId).toBeNull();
+      expect(txs[0].splits).toHaveLength(2);
+      expect(txs[0].mutationType).toBe('DEBIT');
+    });
+
+    it('isSplitTransaction helper returns true only for splits.length > 1', () => {
+      expect(isSplitTransaction({ splits: [{ accountId: '1', amount: 10 }, { accountId: '2', amount: 20 }] } as any)).toBe(true);
+      expect(isSplitTransaction({ splits: [{ accountId: '1', amount: 30 }] } as any)).toBe(false);
+      expect(isSplitTransaction({ splits: [] } as any)).toBe(false);
+      expect(isSplitTransaction({} as any)).toBe(false);
+    });
+  });
 });
+

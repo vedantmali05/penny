@@ -10,10 +10,20 @@ export class TransactionRepository {
     data: Omit<Transaction, 'id' | 'clientUpdatedAt' | 'isDeleted'>
   ): Promise<Transaction> {
     const now = Date.now();
+    const isSplit = Array.isArray(data.splits) && data.splits.length > 1;
+
+    if (isSplit) {
+      const sum = data.splits!.reduce((acc, leg) => acc + leg.amount, 0);
+      if (Math.abs(sum - data.amount) > 0.01) {
+        throw new Error('Split legs sum must equal total amount');
+      }
+    }
+
     const newTx: Transaction = {
       ...data,
       userId: data.userId || getAuthUserId(),
       id: uuidv4(),
+      accountId: isSplit ? null : data.accountId,
       clientUpdatedAt: now,
       isDeleted: false,
     };
@@ -22,7 +32,11 @@ export class TransactionRepository {
       await db.transactions.add(newTx);
       await SyncQueue.enqueue('transactions', newTx.id, 'INSERT', newTx);
 
-      if (newTx.accountId && newTx.mutationType !== 'RECORD_ONLY') {
+      if (isSplit && newTx.splits && newTx.mutationType !== 'RECORD_ONLY') {
+        for (const leg of newTx.splits) {
+          await AccountRepository.adjustBalance(leg.accountId, -leg.amount);
+        }
+      } else if (newTx.accountId && newTx.mutationType !== 'RECORD_ONLY') {
         const delta =
           newTx.mutationType === 'DEBIT'
             ? -newTx.amount
@@ -89,7 +103,13 @@ export class TransactionRepository {
           clientUpdatedAt: now,
         });
 
-        if (tx.mutationType === 'TRANSFER') {
+        if (tx.splits && tx.splits.length > 1) {
+          if (tx.mutationType !== 'RECORD_ONLY') {
+            for (const leg of tx.splits) {
+              await AccountRepository.adjustBalance(leg.accountId, +leg.amount);
+            }
+          }
+        } else if (tx.mutationType === 'TRANSFER') {
           const fromId = tx.accountId || tx.metadata?.fromAccountId;
           if (fromId) {
             await AccountRepository.adjustBalance(fromId, tx.amount);
@@ -133,11 +153,17 @@ export class TransactionRepository {
           clientUpdatedAt: now,
         });
 
-        if (action === 'update_balance_and_delete' && tx.accountId) {
-          if (tx.mutationType === 'RECORD_ONLY') {
-            await AccountRepository.adjustBalance(tx.accountId, -tx.amount);
-          } else if (tx.mutationType === 'DEBIT') {
-            await AccountRepository.adjustBalance(tx.accountId, tx.amount);
+        if (action === 'update_balance_and_delete') {
+          if (tx.splits && tx.splits.length > 1) {
+            for (const leg of tx.splits) {
+              await AccountRepository.adjustBalance(leg.accountId, leg.amount);
+            }
+          } else if (tx.accountId) {
+            if (tx.mutationType === 'RECORD_ONLY') {
+              await AccountRepository.adjustBalance(tx.accountId, -tx.amount);
+            } else if (tx.mutationType === 'DEBIT') {
+              await AccountRepository.adjustBalance(tx.accountId, tx.amount);
+            }
           }
         }
       }
@@ -152,10 +178,19 @@ export class TransactionRepository {
     const ids = Array.isArray(existingTxId) ? existingTxId : [existingTxId];
     const now = Date.now();
 
+    const isNewSplit = Array.isArray(data.splits) && data.splits.length > 1;
+    if (isNewSplit) {
+      const sum = data.splits!.reduce((acc, leg) => acc + leg.amount, 0);
+      if (Math.abs(sum - data.amount) > 0.01) {
+        throw new Error('Split legs sum must equal total amount');
+      }
+    }
+
     let updatedTx: Transaction = {
       ...data,
       userId: data.userId || getAuthUserId(),
       id: ids[0],
+      accountId: isNewSplit ? null : data.accountId,
       clientUpdatedAt: now,
       isDeleted: false,
     };
@@ -176,16 +211,26 @@ export class TransactionRepository {
       }
 
       // Revert old transaction balance effect
-      if (oldTx && !oldTx.isDeleted && oldTx.accountId && options.revertOldDebit !== false) {
-        if (oldTx.mutationType === 'DEBIT') {
-          await AccountRepository.adjustBalance(oldTx.accountId, oldTx.amount);
-        } else if (oldTx.mutationType === 'CREDIT') {
-          await AccountRepository.adjustBalance(oldTx.accountId, -oldTx.amount);
+      if (oldTx && !oldTx.isDeleted && options.revertOldDebit !== false && oldTx.mutationType !== 'RECORD_ONLY') {
+        if (oldTx.splits && oldTx.splits.length > 1) {
+          for (const leg of oldTx.splits) {
+            await AccountRepository.adjustBalance(leg.accountId, +leg.amount);
+          }
+        } else if (oldTx.accountId) {
+          if (oldTx.mutationType === 'DEBIT') {
+            await AccountRepository.adjustBalance(oldTx.accountId, oldTx.amount);
+          } else if (oldTx.mutationType === 'CREDIT') {
+            await AccountRepository.adjustBalance(oldTx.accountId, -oldTx.amount);
+          }
         }
       }
 
       // Apply new transaction balance effect
-      if (data.accountId) {
+      if (isNewSplit && data.splits && data.mutationType !== 'RECORD_ONLY') {
+        for (const leg of data.splits) {
+          await AccountRepository.adjustBalance(leg.accountId, -leg.amount);
+        }
+      } else if (data.accountId && !isNewSplit) {
         if (data.mutationType === 'DEBIT') {
           await AccountRepository.adjustBalance(data.accountId, -data.amount);
         } else if (data.mutationType === 'CREDIT') {
@@ -198,6 +243,7 @@ export class TransactionRepository {
         ...data,
         userId: data.userId || getAuthUserId(),
         id: newTxId,
+        accountId: isNewSplit ? null : data.accountId,
         clientUpdatedAt: now,
         isDeleted: false,
       };

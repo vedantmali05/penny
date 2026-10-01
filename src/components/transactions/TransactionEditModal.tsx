@@ -16,8 +16,9 @@ import { AccountCombobox } from '../accounts/AccountCombobox';
 import { DatePicker } from '../ui/date-picker';
 import { TransactionRepository } from '../../db/TransactionRepository';
 import { getAuthUserId } from '../../lib/supabase';
-import type { Account, Transaction, MutationType } from '../../types';
+import type { Account, Transaction, MutationType, SplitLeg } from '../../types';
 import { formatCurrency } from '../../lib/utils';
+import { SplitDistributionSheet } from './SplitDistributionSheet';
 
 interface TransactionEditModalProps {
   isOpen: boolean;
@@ -37,6 +38,8 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
   const [rawInput, setRawInput] = useState('');
   const [mutationType, setMutationType] = useState<MutationType>('DEBIT');
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [splits, setSplits] = useState<SplitLeg[] | null>(null);
+  const [isSplitSheetOpen, setIsSplitSheetOpen] = useState(false);
   const [timestamp, setTimestamp] = useState<number>(Date.now());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
@@ -45,13 +48,17 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
 
   const parsedList = parseMultiExpression(rawInput);
   const totalAmount = parsedList.reduce((sum, p) => sum + p.amount, 0);
-  const isFormValid = parsedList.length > 0 && parsedList.every((p) => p.hasValidLabel && (p.amount > 0 || editingTransaction));
 
   useEffect(() => {
     if (isOpen) {
       if (editingTransaction) {
         setMutationType(editingTransaction.mutationType);
         setSelectedAccountId(editingTransaction.accountId);
+        if (editingTransaction.splits && editingTransaction.splits.length > 1) {
+          setSplits(editingTransaction.splits);
+        } else {
+          setSplits(null);
+        }
         setTimestamp(editingTransaction.timestamp);
 
         if (editingTransaction.mutationType !== 'TRANSFER' && editingTransaction.mutationType !== 'CREDIT') {
@@ -62,6 +69,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
         }
       } else {
         setMutationType('DEBIT');
+        setSplits(null);
         const defaultId = accounts.find((a) => a.isDefault)?.id || accounts[0]?.id || null;
         if (!selectedAccountId || !accounts.some((a) => a.id === selectedAccountId)) {
           setSelectedAccountId(defaultId);
@@ -87,6 +95,17 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
     }
   }, [rawInput, accounts]);
 
+  const selectedAccountObj = accounts.find((a) => a.id === selectedAccountId);
+  const isInsufficientBalance =
+    mutationType === 'DEBIT' &&
+    splits === null &&
+    Boolean(selectedAccountObj && totalAmount > selectedAccountObj.currentBalance);
+
+  const isFormValid =
+    parsedList.length > 0 &&
+    parsedList.every((p) => p.hasValidLabel && (p.amount > 0 || editingTransaction)) &&
+    !isInsufficientBalance;
+
   const performSave = async (revertOldDebit: boolean) => {
     if (parsedList.length === 0) return;
     setIsSubmitting(true);
@@ -94,15 +113,18 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
       if (editingTransaction) {
         const targetIds = editingTransaction.metadata?.originalIds || editingTransaction.id;
         const first = parsedList[0];
-        const firstAccount = first.accountTag
-          ? (matchAccount(first.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
-          : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId);
+        const firstAccount = splits && splits.length > 1
+          ? null
+          : (first.accountTag
+              ? (matchAccount(first.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+              : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
 
         await TransactionRepository.updateTransaction(
           targetIds,
           {
             userId: getAuthUserId(),
             accountId: firstAccount,
+            splits: splits && splits.length > 1 ? splits : undefined,
             amount: first.amount,
             rawExpression: first.rawExpression,
             label: first.label || 'Expense',
@@ -115,13 +137,16 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
 
         for (let i = 1; i < parsedList.length; i++) {
           const item = parsedList[i];
-          const itemAccount = item.accountTag
-            ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
-            : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId);
+          const itemAccount = splits && splits.length > 1
+            ? null
+            : (item.accountTag
+                ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+                : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
 
           await TransactionRepository.addTransaction({
             userId: getAuthUserId(),
             accountId: itemAccount,
+            splits: splits && splits.length > 1 ? splits : undefined,
             amount: item.amount,
             rawExpression: item.rawExpression,
             label: item.label || 'Expense',
@@ -132,13 +157,16 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
         }
       } else {
         for (const item of parsedList) {
-          const itemAccount = item.accountTag
-            ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
-            : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId);
+          const itemAccount = splits && splits.length > 1
+            ? null
+            : (item.accountTag
+                ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+                : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
 
           await TransactionRepository.addTransaction({
             userId: getAuthUserId(),
             accountId: itemAccount,
+            splits: splits && splits.length > 1 ? splits : undefined,
             amount: item.amount,
             rawExpression: item.rawExpression,
             label: item.label || 'Expense',
@@ -202,7 +230,6 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
   };
 
   const originalAccountObj = accounts.find((a) => a.id === editingTransaction?.accountId);
-  const selectedAccountObj = accounts.find((a) => a.id === selectedAccountId);
 
   return (
     <>
@@ -309,22 +336,85 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Target Balance</Label>
-                <AccountCombobox
-                  accounts={accounts}
-                  selectedAccountId={mutationType === 'RECORD_ONLY' ? 'none' : selectedAccountId}
-                  onSelectAccount={(id) => {
-                    if (!id || id === 'none') {
-                      setMutationType('RECORD_ONLY');
-                      setSelectedAccountId(null);
-                    } else {
-                      setMutationType('DEBIT');
-                      setSelectedAccountId(id);
-                    }
-                  }}
-                  allowNoneOption
-                  noneOptionLabel="Record Only"
-                />
+                <div className="flex justify-between items-center">
+                  <Label className="text-xs font-semibold">Target Balance</Label>
+                  {!splits && mutationType !== 'RECORD_ONLY' && (
+                    <button
+                      type="button"
+                      onClick={() => setIsSplitSheetOpen(true)}
+                      className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline cursor-pointer font-medium"
+                    >
+                      Split across accounts →
+                    </button>
+                  )}
+                </div>
+
+                {splits && splits.length > 1 ? (
+                  <div className="rounded-xl border border-border bg-card p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-foreground">
+                        Split ({splits.length} accounts)
+                      </span>
+                      <div className="flex gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setIsSplitSheetOpen(true)}
+                          className="text-primary hover:underline font-medium cursor-pointer"
+                        >
+                          Edit distribution
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSplits(null)}
+                          className="text-muted-foreground hover:text-foreground font-medium cursor-pointer"
+                        >
+                          Remove split
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      {splits.map((s, idx) => {
+                        const acc = accounts.find((a) => a.id === s.accountId);
+                        return (
+                          <div key={idx} className="flex justify-between text-[#737373] text-xs tabular-nums">
+                            <span>{acc?.name || 'Account'}</span>
+                            <span>{formatCurrency(s.amount)}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className={isInsufficientBalance ? "ring-1 ring-amber-400/60 rounded-xl p-0.5" : ""}>
+                    <AccountCombobox
+                      accounts={accounts}
+                      selectedAccountId={mutationType === 'RECORD_ONLY' ? 'none' : selectedAccountId}
+                      onSelectAccount={(id) => {
+                        if (!id || id === 'none') {
+                          setMutationType('RECORD_ONLY');
+                          setSelectedAccountId(null);
+                        } else {
+                          setMutationType('DEBIT');
+                          setSelectedAccountId(id);
+                        }
+                      }}
+                      allowNoneOption
+                      noneOptionLabel="Record Only"
+                    />
+                    {isInsufficientBalance && (
+                      <div className="mt-1.5 flex items-center justify-between text-xs text-amber-600 dark:text-amber-400 px-1 font-medium">
+                        <span>Balance is {formatCurrency(selectedAccountObj?.currentBalance ?? 0)} — split to continue.</span>
+                        <button
+                          type="button"
+                          onClick={() => setIsSplitSheetOpen(true)}
+                          className="text-primary underline font-medium cursor-pointer"
+                        >
+                          → Split
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <DatePicker
@@ -521,6 +611,20 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <SplitDistributionSheet
+        isOpen={isSplitSheetOpen}
+        onClose={() => setIsSplitSheetOpen(false)}
+        totalAmount={totalAmount}
+        label={parsedList[0]?.label || ''}
+        accounts={accounts}
+        primaryAccountId={selectedAccountId || accounts.find((a) => a.isDefault)?.id || accounts[0]?.id || ''}
+        initialSplits={splits || undefined}
+        onConfirm={(confirmedSplits) => {
+          setSplits(confirmedSplits);
+          setIsSplitSheetOpen(false);
+        }}
+      />
     </>
   );
 };

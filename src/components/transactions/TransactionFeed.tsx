@@ -202,6 +202,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
                   <TransactionItem
                     key={tx.id}
                     transaction={tx}
+                    accounts={accounts}
                     accountName={tx.accountId ? accountMap.get(tx.accountId) : undefined}
                     onEdit={() => onEditTransaction?.(tx)}
                     isSelectionMode={isSelectionMode}
