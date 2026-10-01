@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Pencil, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Pencil, Check, ChevronDown, ChevronUp, Banknote, Landmark, Wallet, PiggyBank } from 'lucide-react';
 import { formatCurrency, formatTime } from '../../lib/utils';
 import { Badge } from '../ui/badge';
-import { type Transaction, type Account, isSplitTransaction } from '../../types';
+import { type Transaction, type Account, type AccountPresetType, isSplitTransaction } from '../../types';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -17,6 +17,20 @@ interface TransactionItemProps {
 const cleanAccountName = (name?: string) => {
   if (!name) return '';
   return name.replace(/\s+Bank$/i, '').trim();
+};
+
+const getAccountIcon = (type?: AccountPresetType) => {
+  switch (type) {
+    case 'CASH':
+      return <Banknote className="size-3.5 text-primary shrink-0" />;
+    case 'BANK':
+      return <Landmark className="size-3.5 text-primary shrink-0" />;
+    case 'UPI_WALLET':
+      return <Wallet className="size-3.5 text-primary shrink-0" />;
+    case 'CUSTOM':
+    default:
+      return <PiggyBank className="size-3.5 text-primary shrink-0" />;
+  }
 };
 
 export const TransactionItem: React.FC<TransactionItemProps> = ({
@@ -182,11 +196,15 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
       {isSplit && isExpanded && transaction.splits && (
         <div className="mt-3 pt-2.5 border-t border-border/30 space-y-1.5 w-full">
           {transaction.splits.map((leg, idx) => {
-            const accName = accounts?.find((a) => a.id === leg.accountId)?.name || 'Account';
+            const acc = accounts?.find((a) => a.id === leg.accountId);
+            const accName = acc?.name || 'Account';
             return (
               <div key={idx} className="text-xs text-muted-foreground tabular-nums px-1 flex justify-between items-center">
-                <span>{cleanAccountName(accName)}</span>
-                <span>{formatCurrency(leg.amount)}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  {getAccountIcon(acc?.type)}
+                  <span className="truncate font-medium">{cleanAccountName(accName)}</span>
+                </div>
+                <span className="font-semibold text-foreground shrink-0">{formatCurrency(leg.amount)}</span>
               </div>
             );
           })}

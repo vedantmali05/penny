@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Check, Calculator, Trash2, AlertCircle } from 'lucide-react';
+import { Check, Calculator, Trash2, AlertCircle, ArrowLeftRight, Banknote, Landmark, Wallet, PiggyBank, X } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -16,9 +16,23 @@ import { AccountCombobox } from '../accounts/AccountCombobox';
 import { DatePicker } from '../ui/date-picker';
 import { TransactionRepository } from '../../db/TransactionRepository';
 import { getAuthUserId } from '../../lib/supabase';
-import type { Account, Transaction, MutationType, SplitLeg } from '../../types';
+import type { Account, AccountPresetType, Transaction, MutationType, SplitLeg } from '../../types';
 import { formatCurrency } from '../../lib/utils';
 import { SplitDistributionSheet } from './SplitDistributionSheet';
+
+const getAccountIcon = (type?: AccountPresetType) => {
+  switch (type) {
+    case 'CASH':
+      return <Banknote className="size-3.5 text-primary shrink-0" />;
+    case 'BANK':
+      return <Landmark className="size-3.5 text-primary shrink-0" />;
+    case 'UPI_WALLET':
+      return <Wallet className="size-3.5 text-primary shrink-0" />;
+    case 'CUSTOM':
+    default:
+      return <PiggyBank className="size-3.5 text-primary shrink-0" />;
+  }
+};
 
 interface TransactionEditModalProps {
   isOpen: boolean;
@@ -342,43 +356,49 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsSplitSheetOpen(true)}
-                      className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline cursor-pointer font-medium"
+                      className="flex items-center gap-1.5 text-xs font-medium text-primary border border-primary/25 bg-primary/5 hover:bg-primary/10 rounded-full px-2.5 py-0.5 transition-colors cursor-pointer"
                     >
-                      Split across accounts →
+                      <ArrowLeftRight className="size-3" />
+                      Split
                     </button>
                   )}
                 </div>
 
                 {splits && splits.length > 1 ? (
-                  <div className="rounded-xl border border-border bg-card p-3 space-y-2">
+                  <div className="rounded-xl border border-border bg-card p-3 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-foreground">
-                        Split ({splits.length} accounts)
-                      </span>
-                      <div className="flex gap-2 text-xs">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <ArrowLeftRight className="size-3.5 text-primary shrink-0" />
+                        <span>Split · {splits.length} accounts</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
                         <button
                           type="button"
                           onClick={() => setIsSplitSheetOpen(true)}
-                          className="text-primary hover:underline font-medium cursor-pointer"
+                          className="text-primary hover:underline font-semibold cursor-pointer"
                         >
-                          Edit distribution
+                          Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => setSplits(null)}
-                          className="text-muted-foreground hover:text-foreground font-medium cursor-pointer"
+                          className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+                          title="Remove split"
                         >
-                          Remove split
+                          <X className="size-3.5" />
                         </button>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="space-y-1.5 pt-0.5 border-t border-border/50">
                       {splits.map((s, idx) => {
                         const acc = accounts.find((a) => a.id === s.accountId);
                         return (
-                          <div key={idx} className="flex justify-between text-[#737373] text-xs tabular-nums">
-                            <span>{acc?.name || 'Account'}</span>
-                            <span>{formatCurrency(s.amount)}</span>
+                          <div key={idx} className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {getAccountIcon(acc?.type)}
+                              <span className="font-medium text-foreground truncate">{acc?.name || 'Account'}</span>
+                            </div>
+                            <span className="font-semibold tabular-nums text-foreground shrink-0">{formatCurrency(s.amount)}</span>
                           </div>
                         );
                       })}
@@ -402,15 +422,8 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                       noneOptionLabel="Record Only"
                     />
                     {isInsufficientBalance && (
-                      <div className="mt-1.5 flex items-center justify-between text-xs text-amber-600 dark:text-amber-400 px-1 font-medium">
+                      <div className="mt-1.5 text-xs text-amber-600 dark:text-amber-400 px-1 font-medium">
                         <span>Balance is {formatCurrency(selectedAccountObj?.currentBalance ?? 0)} — split to continue.</span>
-                        <button
-                          type="button"
-                          onClick={() => setIsSplitSheetOpen(true)}
-                          className="text-primary underline font-medium cursor-pointer"
-                        >
-                          → Split
-                        </button>
                       </div>
                     )}
                   </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Banknote, Landmark, Wallet, PiggyBank, Plus, Trash2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Banknote, Landmark, Wallet, PiggyBank, Plus, X, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '../ui/dialog';
 import { Button } from '../ui/button';
 import type { Account, AccountPresetType, SplitLeg } from '../../types';
@@ -152,7 +152,9 @@ export const SplitDistributionSheet: React.FC<SplitDistributionSheetProps> = ({
             <div className="h-2 w-full bg-muted rounded-full overflow-hidden flex">
               <div
                 className={`h-full transition-all duration-200 ${
-                  isBalanced
+                  hasOverdraft
+                    ? 'bg-amber-500'
+                    : isBalanced
                     ? 'bg-emerald-500'
                     : sumOfLegs > totalAmount
                     ? 'bg-destructive'
@@ -162,7 +164,12 @@ export const SplitDistributionSheet: React.FC<SplitDistributionSheetProps> = ({
               />
             </div>
             <div className="flex items-center justify-between text-[11px]">
-              {isBalanced ? (
+              {hasOverdraft ? (
+                <span className="text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1">
+                  <AlertCircle className="size-3 shrink-0" />
+                  One account exceeds its balance
+                </span>
+              ) : isBalanced ? (
                 <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
                   <CheckCircle2 className="size-3 shrink-0" />
                   Fully allocated
@@ -239,7 +246,7 @@ export const SplitDistributionSheet: React.FC<SplitDistributionSheetProps> = ({
                           className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0"
                           onClick={() => handleDeleteLeg(index)}
                         >
-                          <Trash2 className="size-3.5" />
+                          <X className="size-3.5" />
                           <span className="sr-only">Remove leg</span>
                         </Button>
                       )}
@@ -261,7 +268,7 @@ export const SplitDistributionSheet: React.FC<SplitDistributionSheetProps> = ({
           {availableAccountsToAdd.length > 0 && (
             <div className="pt-1 space-y-1.5">
               <span className="text-[11px] font-semibold text-muted-foreground block">
-                Add another account to split:
+                + Add account
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {availableAccountsToAdd.map((acc) => (
