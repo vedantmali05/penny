@@ -5,5 +5,6 @@ interface BlobPathProps {
 }
 
 export const BlobPath: React.FC<BlobPathProps> = ({ color }) => (
-  <circle cx={100} cy={105} r={82} fill={color} />
+  /* Very large body circle centered lower down so it peeks out in the viewport */
+  <circle cx={100} cy={140} r={125} fill={color} />
 );

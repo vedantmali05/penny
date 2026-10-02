@@ -10,19 +10,19 @@ interface GlassesShapeProps {
 }
 
 export const GlassesShape: React.FC<GlassesShapeProps> = ({
-  leftCx = 58,
-  rightCx = 142,
-  cy = 92,
-  radius = 38,
+  leftCx = 52,
+  rightCx = 148,
+  cy = 65,
+  radius = 42,
   color = 'var(--mascot-glasses, oklch(0.94 0.04 18))',
   strokeWidth = 5.5,
 }) => {
-  const bridgeStartX = leftCx + radius - 4;
-  const bridgeEndX = rightCx - radius + 4;
+  const bridgeStartX = leftCx + radius;
+  const bridgeEndX = rightCx - radius;
 
   return (
     <g>
-      {/* Left Oversized Lens */}
+      {/* Left Oversized Circle */}
       <circle
         cx={leftCx}
         cy={cy}
@@ -31,7 +31,7 @@ export const GlassesShape: React.FC<GlassesShapeProps> = ({
         stroke={color}
         strokeWidth={strokeWidth}
       />
-      {/* Right Oversized Lens */}
+      {/* Right Oversized Circle */}
       <circle
         cx={rightCx}
         cy={cy}
@@ -40,9 +40,9 @@ export const GlassesShape: React.FC<GlassesShapeProps> = ({
         stroke={color}
         strokeWidth={strokeWidth}
       />
-      {/* Center Bridge */}
+      {/* Bridge with gap between the 2 circles */}
       <path
-        d={`M ${bridgeStartX} ${cy} Q ${(leftCx + rightCx) / 2} ${cy - 5} ${bridgeEndX} ${cy}`}
+        d={`M ${bridgeStartX} ${cy} Q ${(leftCx + rightCx) / 2} ${cy - 4} ${bridgeEndX} ${cy}`}
         fill="none"
         stroke={color}
         strokeWidth={strokeWidth}
