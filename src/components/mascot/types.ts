@@ -37,6 +37,8 @@ export type ActionPreset =
   | 'excited' | 'shy' | 'worried' | 'dizzy' | 'sitting'
   | 'amazed' | 'cat' | 'meh' | 'zip' | 'shouting' | 'looking_up';
 
+export type GazeDirection = 'left' | 'right' | 'up' | 'down' | 'center' | 'default';
+
 export interface PennyProps {
   size?: number;
   color?: string;
@@ -44,6 +46,7 @@ export interface PennyProps {
   rightEye?: EyeShape;
   mouth?: MouthShape;
   blush?: boolean;
+  gaze?: GazeDirection;
   action?: ActionPreset;
   className?: string;
   style?: React.CSSProperties;

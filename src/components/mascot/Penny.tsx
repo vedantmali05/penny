@@ -29,6 +29,12 @@ export const Penny: React.FC<PennyProps> = ({
   const eyeColor   = 'var(--mascot-eye)';
   const cheekColor = 'var(--mascot-cheek)';
 
+  // Face coordinate layout inside 200x200 canvas (concentrated at TOP)
+  const leftEyeCx = 77;
+  const rightEyeCx = 123;
+  const eyeCy = 62;
+  const mouthCy = 92;
+
   return (
     <svg
       viewBox="0 0 200 200"
@@ -38,21 +44,21 @@ export const Penny: React.FC<PennyProps> = ({
       className={className}
       style={style}
     >
-      {/* 1. Huge body circle filling canvas (r=96) */}
+      {/* 1. Round Pink Body Circle */}
       <BlobPath color={color} />
 
       {/* 2. Optional blush */}
-      {blush && <BlushCircles cheekColor={cheekColor} />}
+      {blush && <BlushCircles cheekColor={cheekColor} leftCx={63} rightCx={137} cy={76} />}
 
-      {/* 3. Compact eyes with eyebrows concentrated at (72, 68) & (128, 68) */}
-      <EyeShape shape={leftEye}  cx={72}  cy={68} eyeColor={eyeColor} />
-      <EyeShape shape={rightEye} cx={128} cy={68} eyeColor={eyeColor} />
+      {/* 3. Eyes & Eyebrows */}
+      <EyeShape shape={leftEye}  cx={leftEyeCx}  cy={eyeCy} eyeColor={eyeColor} />
+      <EyeShape shape={rightEye} cx={rightEyeCx} cy={eyeCy} eyeColor={eyeColor} />
 
-      {/* 4. Compact glasses concentrated in top face space */}
-      <GlassesShape leftCx={72} rightCx={128} cy={68} radius={28} strokeWidth={4.5} />
+      {/* 4. Specs with lighter pink shade, compact round lenses & temple arms */}
+      <GlassesShape leftCx={leftEyeCx} rightCx={rightEyeCx} cy={eyeCy} radius={24} strokeWidth={4.5} />
 
-      {/* 5. Non-filled outline mouth concentrated near top of head (cy=102) */}
-      <MouthShape shape={mouth} cx={100} cy={102} eyeColor={eyeColor} />
+      {/* 5. Outline unfilled mouth */}
+      <MouthShape shape={mouth} cx={100} cy={mouthCy} eyeColor={eyeColor} />
     </svg>
   );
 };

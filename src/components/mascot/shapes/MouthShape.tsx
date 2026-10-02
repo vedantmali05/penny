@@ -42,7 +42,7 @@ export const MouthShape: React.FC<MouthShapeProps> = ({ shape, cx, cy, eyeColor 
         return (
           <g>
             <path d="M -12 0 Q 0 10 12 0" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" />
-            <ellipse cx={0} cy={9} rx={4} ry={4} fill={color} />
+            <path d="M -4 4 Q 0 10 4 4" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" />
           </g>
         );
       case 'zip':
