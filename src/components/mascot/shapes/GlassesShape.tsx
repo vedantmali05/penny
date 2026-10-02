@@ -10,19 +10,19 @@ interface GlassesShapeProps {
 }
 
 export const GlassesShape: React.FC<GlassesShapeProps> = ({
-  leftCx = 54,
-  rightCx = 146,
-  cy = 60,
-  radius = 42,
+  leftCx = 48,
+  rightCx = 152,
+  cy = 65,
+  radius = 48,
   color = 'var(--mascot-glasses, oklch(0.94 0.04 18))',
-  strokeWidth = 5.5,
+  strokeWidth = 6,
 }) => {
   const bridgeStartX = leftCx + radius;
   const bridgeEndX = rightCx - radius;
 
   return (
     <g>
-      {/* Left Oversized Circle */}
+      {/* Left Giant Lens */}
       <circle
         cx={leftCx}
         cy={cy}
@@ -31,7 +31,7 @@ export const GlassesShape: React.FC<GlassesShapeProps> = ({
         stroke={color}
         strokeWidth={strokeWidth}
       />
-      {/* Right Oversized Circle */}
+      {/* Right Giant Lens */}
       <circle
         cx={rightCx}
         cy={cy}

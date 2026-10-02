@@ -21,38 +21,38 @@ export const Penny: React.FC<PennyProps> = ({
   const preset = action ? ACTION_PRESETS[action] : null;
 
   // Explicit props win over preset
-  const leftEye  = leftEyeProp  ?? preset?.leftEye  ?? 'open';
+  const leftEye = leftEyeProp ?? preset?.leftEye ?? 'open';
   const rightEye = rightEyeProp ?? preset?.rightEye ?? 'open';
-  const mouth    = mouthProp    ?? preset?.mouth    ?? 'smile';
-  const blush    = blushProp    ?? preset?.blush    ?? false;
+  const mouth = mouthProp ?? preset?.mouth ?? 'smile';
+  const blush = blushProp ?? preset?.blush ?? false;
 
-  const eyeColor   = 'var(--mascot-eye)';
+  const eyeColor = 'var(--mascot-eye)';
   const cheekColor = 'var(--mascot-cheek)';
 
   return (
     <svg
-      viewBox="0 0 200 200"
+      viewBox="0 0 400 400"
       width={size}
       height={size}
       aria-hidden="true"
       className={className}
       style={style}
     >
-      {/* 1. Huge body circle filling canvas with full circular curvature visible */}
+      {/* 1. Gigantic body circle peeking into the viewport */}
       <BlobPath color={color} />
 
       {/* 2. Optional blush */}
       {blush && <BlushCircles cheekColor={cheekColor} />}
 
-      {/* 3. Eyes with eyebrows concentrated on upper part of head (cy=60) */}
-      <EyeShape shape={leftEye}  cx={54}  cy={60} eyeColor={eyeColor} />
-      <EyeShape shape={rightEye} cx={146} cy={60} eyeColor={eyeColor} />
+      {/* 3. Eyes with eyebrows concentrated on top part of body (cy=65) */}
+      <EyeShape shape={leftEye} cx={48} cy={65} eyeColor={eyeColor} />
+      <EyeShape shape={rightEye} cx={152} cy={65} eyeColor={eyeColor} />
 
-      {/* 4. Oversized glasses with bridge gap going outside face bounds */}
-      <GlassesShape leftCx={54} rightCx={146} cy={60} radius={42} strokeWidth={5.5} />
+      {/* 4. Giant glasses extending across the entire width with center bridge gap */}
+      <GlassesShape leftCx={48} rightCx={152} cy={65} radius={48} strokeWidth={6} />
 
-      {/* 5. Non-filled outline mouth concentrated near top part of head (cy=108) */}
-      <MouthShape shape={mouth} cx={100} cy={108} eyeColor={eyeColor} />
+      {/* 5. Non-filled outline mouth concentrated near top part of body (cy=120) */}
+      <MouthShape shape={mouth} cx={100} cy={120} eyeColor={eyeColor} />
     </svg>
   );
 };
