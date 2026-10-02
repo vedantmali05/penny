@@ -38,21 +38,21 @@ export const Penny: React.FC<PennyProps> = ({
       className={className}
       style={style}
     >
-      {/* 1. Fully visible round body circle */}
+      {/* 1. Huge body circle filling canvas with full circular curvature visible */}
       <BlobPath color={color} />
 
       {/* 2. Optional blush */}
       {blush && <BlushCircles cheekColor={cheekColor} />}
 
-      {/* 3. Eyes with eyebrows centered at (60, 85) & (140, 85) */}
-      <EyeShape shape={leftEye}  cx={60}  cy={85} eyeColor={eyeColor} />
-      <EyeShape shape={rightEye} cx={140} cy={85} eyeColor={eyeColor} />
+      {/* 3. Eyes with eyebrows concentrated on upper part of head (cy=60) */}
+      <EyeShape shape={leftEye}  cx={54}  cy={60} eyeColor={eyeColor} />
+      <EyeShape shape={rightEye} cx={146} cy={60} eyeColor={eyeColor} />
 
-      {/* 4. Oversized glasses with bridge gap going outside head bounds */}
-      <GlassesShape leftCx={60} rightCx={140} cy={85} radius={35} strokeWidth={5} />
+      {/* 4. Oversized glasses with bridge gap going outside face bounds */}
+      <GlassesShape leftCx={54} rightCx={146} cy={60} radius={42} strokeWidth={5.5} />
 
-      {/* 5. Non-filled outline mouth at (100, 132) */}
-      <MouthShape shape={mouth} cx={100} cy={132} eyeColor={eyeColor} />
+      {/* 5. Non-filled outline mouth concentrated near top part of head (cy=108) */}
+      <MouthShape shape={mouth} cx={100} cy={108} eyeColor={eyeColor} />
     </svg>
   );
 };
