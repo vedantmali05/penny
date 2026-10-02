@@ -11,12 +11,12 @@ interface EyeShapeProps {
 export const EyeShape: React.FC<EyeShapeProps> = ({ shape, cx, cy, eyeColor }) => {
   const color = eyeColor;
 
-  const renderEyebrow = (dy = -26, angle = 0, curve = -4) => (
+  const renderEyebrow = (dy = -20, angle = 0, curve = -3) => (
     <path
-      d={`M -9 ${dy} Q 0 ${dy + curve} 9 ${dy}`}
+      d={`M -7 ${dy} Q 0 ${dy + curve} 7 ${dy}`}
       fill="none"
       stroke={color}
-      strokeWidth={3}
+      strokeWidth={2.5}
       strokeLinecap="round"
       transform={angle ? `rotate(${angle})` : undefined}
     />
@@ -27,41 +27,41 @@ export const EyeShape: React.FC<EyeShapeProps> = ({ shape, cx, cy, eyeColor }) =
       case 'open':
         return (
           <g>
-            {renderEyebrow(-25, 0, -4)}
-            <circle r={6.5} fill={color} />
+            {renderEyebrow(-20, 0, -3)}
+            <circle r={5.5} fill={color} />
           </g>
         );
       case 'wide':
         return (
           <g>
-            {renderEyebrow(-28, 0, -6)}
-            <circle r={8.5} fill={color} />
+            {renderEyebrow(-23, 0, -5)}
+            <circle r={7} fill={color} />
           </g>
         );
       case 'squint':
         return (
           <g>
-            {renderEyebrow(-22, 0, -2)}
-            <circle r={4.5} fill={color} />
+            {renderEyebrow(-17, 0, -2)}
+            <circle r={3.5} fill={color} />
           </g>
         );
       case 'closed':
       case 'wink':
         return (
           <g>
-            {renderEyebrow(-25, 0, -4)}
-            <path d="M -8 0 Q 0 -7 8 0" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" />
+            {renderEyebrow(-20, 0, -3)}
+            <path d="M -6 0 Q 0 -6 6 0" fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
           </g>
         );
       case 'sleepy':
         return (
           <g>
-            {renderEyebrow(-22, 5, 0)}
-            <line x1={-8} y1={2} x2={8} y2={2} stroke={color} strokeWidth={3} strokeLinecap="round" />
+            {renderEyebrow(-17, 5, 0)}
+            <line x1={-6} y1={2} x2={6} y2={2} stroke={color} strokeWidth={2.5} strokeLinecap="round" />
           </g>
         );
       case 'star': {
-        const s = 9;
+        const s = 7;
         const inner = s * 0.4;
         const pts = [0, 1, 2, 3].map((i) => {
           const outerAngle = (i * Math.PI) / 2 - Math.PI / 2;
@@ -70,7 +70,7 @@ export const EyeShape: React.FC<EyeShapeProps> = ({ shape, cx, cy, eyeColor }) =
         });
         return (
           <g>
-            {renderEyebrow(-26, 0, -5)}
+            {renderEyebrow(-20, 0, -4)}
             <polygon points={pts.join(' ')} fill={color} />
           </g>
         );
@@ -78,9 +78,9 @@ export const EyeShape: React.FC<EyeShapeProps> = ({ shape, cx, cy, eyeColor }) =
       case 'heart':
         return (
           <g>
-            {renderEyebrow(-26, 0, -5)}
+            {renderEyebrow(-20, 0, -4)}
             <path
-              d="M 0,-2 C 0,-7 -7,-7 -7,-2 C -7,1 0,7 0,7 C 0,7 7,1 7,-2 C 7,-7 0,-7 0,-2 Z"
+              d="M 0,-2 C 0,-6 -6,-6 -6,-2 C -6,1 0,6 0,6 C 0,6 6,1 6,-2 C 6,-6 0,-6 0,-2 Z"
               fill={color}
             />
           </g>
@@ -88,9 +88,9 @@ export const EyeShape: React.FC<EyeShapeProps> = ({ shape, cx, cy, eyeColor }) =
       case 'spiral':
         return (
           <g>
-            {renderEyebrow(-26, 0, -5)}
+            {renderEyebrow(-20, 0, -4)}
             <path
-              d="M 0,0 C 2,-4 6,-4 6,0 C 6,5 2,7 -2,5 C -6,3 -7,-3 -3,-6 C 2,-9 8,-8 9,-3"
+              d="M 0,0 C 2,-3 5,-3 5,0 C 5,4 2,5 -2,4 C -5,2 -6,-2 -3,-5 C 2,-7 6,-6 7,-2"
               fill="none"
               stroke={color}
               strokeWidth={2}
@@ -101,31 +101,31 @@ export const EyeShape: React.FC<EyeShapeProps> = ({ shape, cx, cy, eyeColor }) =
       case 'teardrop':
         return (
           <g>
-            {renderEyebrow(-25, -5, 2)}
-            <circle r={6.5} fill={color} />
-            <path d="M -2,6 Q 0,12 2,6" fill={color} />
+            {renderEyebrow(-20, -5, 2)}
+            <circle r={5.5} fill={color} />
+            <path d="M -2,5 Q 0,10 2,5" fill={color} />
           </g>
         );
       case 'annoyed':
         return (
           <g>
-            {renderEyebrow(-22, -8, 2)}
-            <circle r={6.5} fill={color} />
-            <line x1={-8} y1={-3} x2={8} y2={-3} stroke={color} strokeWidth={2.5} />
+            {renderEyebrow(-17, -8, 2)}
+            <circle r={5.5} fill={color} />
+            <line x1={-6} y1={-2} x2={6} y2={-2} stroke={color} strokeWidth={2} />
           </g>
         );
       case 'looking_up':
         return (
           <g>
-            {renderEyebrow(-27, 0, -6)}
-            <circle r={6.5} cy={-3} fill={color} />
+            {renderEyebrow(-22, 0, -5)}
+            <circle r={5.5} cy={-3} fill={color} />
           </g>
         );
       default:
         return (
           <g>
-            {renderEyebrow(-25, 0, -4)}
-            <circle r={6.5} fill={color} />
+            {renderEyebrow(-20, 0, -3)}
+            <circle r={5.5} fill={color} />
           </g>
         );
     }

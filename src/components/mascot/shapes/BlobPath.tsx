@@ -5,6 +5,6 @@ interface BlobPathProps {
 }
 
 export const BlobPath: React.FC<BlobPathProps> = ({ color }) => (
-  /* Huge body circle filling the canvas while keeping full circular curvature visible */
-  <circle cx={140} cy={140} r={192} fill={color} />
+  /* Huge body circle filling almost the entire canvas */
+  <circle cx={100} cy={100} r={96} fill={color} />
 );
