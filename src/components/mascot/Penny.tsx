@@ -38,21 +38,21 @@ export const Penny: React.FC<PennyProps> = ({
       className={className}
       style={style}
     >
-      {/* 1. Round body & top antenna */}
+      {/* 1. Round body (no antenna) */}
       <BlobPath color={color} />
 
       {/* 2. Optional blush */}
       {blush && <BlushCircles cheekColor={cheekColor} />}
 
-      {/* 3. Glasses wireframe */}
-      <GlassesShape leftCx={68} rightCx={132} cy={95} radius={28} />
-
-      {/* 4. Left eye at (68, 95), Right eye at (132, 95) with eyebrows */}
+      {/* 3. Eyes with eyebrows (independent object) */}
       <EyeShape shape={leftEye}  cx={68}  cy={95} eyeColor={eyeColor} />
       <EyeShape shape={rightEye} cx={132} cy={95} eyeColor={eyeColor} />
 
-      {/* 5. Mouth centered at (100, 142) */}
-      <MouthShape shape={mouth} cx={100} cy={142} eyeColor={eyeColor} />
+      {/* 4. Oversized glasses (standalone overlay extending past head) */}
+      <GlassesShape leftCx={60} rightCx={140} cy={92} radius={38} strokeWidth={5.5} />
+
+      {/* 5. Bigger non-filled outline mouth */}
+      <MouthShape shape={mouth} cx={100} cy={146} eyeColor={eyeColor} />
     </svg>
   );
 };
