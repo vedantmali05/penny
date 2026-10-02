@@ -30,7 +30,10 @@
     --chart-3: oklch(0.60 0.10 140);
     --chart-4: oklch(0.70 0.08 280);
     --chart-5: oklch(0.55 0.12 310);
-    --mascot-primary: oklch(0.62 0.16 47);
+    --mascot-primary: oklch(0.72 0.17 18);
+    --mascot-light: oklch(0.82 0.13 18);
+    --mascot-shadow: oklch(0.60 0.18 18);
+    --mascot-glasses: oklch(0.94 0.04 18);
     --mascot-cheek: oklch(0.78 0.10 15);
     --mascot-eye: oklch(0.18 0.02 45);
     --radius: 0.75rem;
@@ -68,7 +71,10 @@
     --chart-3: oklch(0.65 0.12 140);
     --chart-4: oklch(0.72 0.09 280);
     --chart-5: oklch(0.62 0.13 310);
-    --mascot-primary: oklch(0.72 0.17 47);
+    --mascot-primary: oklch(0.74 0.17 18);
+    --mascot-light: oklch(0.84 0.14 18);
+    --mascot-shadow: oklch(0.60 0.19 18);
+    --mascot-glasses: oklch(0.90 0.05 18);
     --mascot-cheek: oklch(0.72 0.12 15);
     --mascot-eye: oklch(0.18 0.02 315);
     --radius: 0.75rem;
@@ -108,6 +114,9 @@
     --chart-4: oklch(0.68 0.10 210);
     --chart-5: oklch(0.55 0.13 300);
     --mascot-primary: oklch(0.55 0.16 265);
+    --mascot-light: oklch(0.72 0.13 265);
+    --mascot-shadow: oklch(0.42 0.17 265);
+    --mascot-glasses: oklch(0.94 0.03 265);
     --mascot-cheek: oklch(0.80 0.09 320);
     --mascot-eye: oklch(0.16 0.02 265);
     --radius: 0.75rem;
@@ -139,6 +148,9 @@
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.68 0.14 265);
     --mascot-primary: oklch(0.68 0.16 265);
+    --mascot-light: oklch(0.82 0.14 265);
+    --mascot-shadow: oklch(0.55 0.18 265);
+    --mascot-glasses: oklch(0.90 0.04 265);
     --mascot-cheek: oklch(0.70 0.10 320);
     --mascot-eye: oklch(0.14 0.02 265);
     --sidebar: oklch(0.195 0.025 265);
@@ -177,6 +189,9 @@
     --chart-4: oklch(0.55 0.10 280);
     --chart-5: oklch(0.62 0.10 60);
     --mascot-primary: oklch(0.60 0.18 10);
+    --mascot-light: oklch(0.76 0.15 10);
+    --mascot-shadow: oklch(0.48 0.19 10);
+    --mascot-glasses: oklch(0.95 0.03 10);
     --mascot-cheek: oklch(0.82 0.12 340);
     --mascot-eye: oklch(0.18 0.02 10);
     --radius: 0.75rem;
@@ -208,6 +223,9 @@
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.68 0.16 10);
     --mascot-primary: oklch(0.68 0.18 10);
+    --mascot-light: oklch(0.82 0.15 10);
+    --mascot-shadow: oklch(0.56 0.20 10);
+    --mascot-glasses: oklch(0.90 0.04 10);
     --mascot-cheek: oklch(0.72 0.12 340);
     --mascot-eye: oklch(0.14 0.015 25);
     --sidebar: oklch(0.195 0.018 20);
@@ -246,6 +264,9 @@
     --chart-4: oklch(0.70 0.09 80);
     --chart-5: oklch(0.58 0.11 240);
     --mascot-primary: oklch(0.50 0.14 195);
+    --mascot-light: oklch(0.68 0.12 195);
+    --mascot-shadow: oklch(0.38 0.15 195);
+    --mascot-glasses: oklch(0.94 0.03 195);
     --mascot-cheek: oklch(0.80 0.09 80);
     --mascot-eye: oklch(0.17 0.02 195);
     --radius: 0.75rem;
@@ -277,6 +298,9 @@
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.62 0.13 195);
     --mascot-primary: oklch(0.62 0.15 195);
+    --mascot-light: oklch(0.76 0.13 195);
+    --mascot-shadow: oklch(0.50 0.17 195);
+    --mascot-glasses: oklch(0.90 0.04 195);
     --mascot-cheek: oklch(0.70 0.09 80);
     --mascot-eye: oklch(0.12 0.02 225);
     --sidebar: oklch(0.170 0.028 222);

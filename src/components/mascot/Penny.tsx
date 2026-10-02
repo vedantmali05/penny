@@ -1,5 +1,6 @@
 import React from 'react';
 import { BlobPath } from './shapes/BlobPath';
+import { GlassesShape } from './shapes/GlassesShape';
 import { EyeShape } from './shapes/EyeShape';
 import { MouthShape } from './shapes/MouthShape';
 import { BlushCircles } from './shapes/BlushCircles';
@@ -37,13 +38,21 @@ export const Penny: React.FC<PennyProps> = ({
       className={className}
       style={style}
     >
+      {/* 1. Round body & top antenna */}
       <BlobPath color={color} />
+
+      {/* 2. Optional blush */}
       {blush && <BlushCircles cheekColor={cheekColor} />}
-      {/* Left eye at (72, 78), Right eye at (128, 78) */}
-      <EyeShape shape={leftEye}  cx={72}  cy={78} eyeColor={eyeColor} />
-      <EyeShape shape={rightEye} cx={128} cy={78} eyeColor={eyeColor} />
-      {/* Mouth centered at (100, 132) */}
-      <MouthShape shape={mouth} cx={100} cy={132} eyeColor={eyeColor} />
+
+      {/* 3. Glasses wireframe */}
+      <GlassesShape leftCx={68} rightCx={132} cy={95} radius={28} />
+
+      {/* 4. Left eye at (68, 95), Right eye at (132, 95) with eyebrows */}
+      <EyeShape shape={leftEye}  cx={68}  cy={95} eyeColor={eyeColor} />
+      <EyeShape shape={rightEye} cx={132} cy={95} eyeColor={eyeColor} />
+
+      {/* 5. Mouth centered at (100, 142) */}
+      <MouthShape shape={mouth} cx={100} cy={142} eyeColor={eyeColor} />
     </svg>
   );
 };
