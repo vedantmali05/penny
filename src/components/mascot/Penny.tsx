@@ -38,21 +38,21 @@ export const Penny: React.FC<PennyProps> = ({
       className={className}
       style={style}
     >
-      {/* 1. Very large body circle peeking into viewport */}
+      {/* 1. Fully visible round body circle */}
       <BlobPath color={color} />
 
       {/* 2. Optional blush */}
       {blush && <BlushCircles cheekColor={cheekColor} />}
 
-      {/* 3. Eyes with eyebrows concentrated on top part of head */}
-      <EyeShape shape={leftEye}  cx={52}  cy={68} eyeColor={eyeColor} />
-      <EyeShape shape={rightEye} cx={148} cy={68} eyeColor={eyeColor} />
+      {/* 3. Eyes with eyebrows centered at (60, 85) & (140, 85) */}
+      <EyeShape shape={leftEye}  cx={60}  cy={85} eyeColor={eyeColor} />
+      <EyeShape shape={rightEye} cx={140} cy={85} eyeColor={eyeColor} />
 
       {/* 4. Oversized glasses with bridge gap going outside head bounds */}
-      <GlassesShape leftCx={52} rightCx={148} cy={68} radius={42} strokeWidth={5.5} />
+      <GlassesShape leftCx={60} rightCx={140} cy={85} radius={35} strokeWidth={5} />
 
-      {/* 5. Outline mouth concentrated near top part of head */}
-      <MouthShape shape={mouth} cx={100} cy={118} eyeColor={eyeColor} />
+      {/* 5. Non-filled outline mouth at (100, 132) */}
+      <MouthShape shape={mouth} cx={100} cy={132} eyeColor={eyeColor} />
     </svg>
   );
 };

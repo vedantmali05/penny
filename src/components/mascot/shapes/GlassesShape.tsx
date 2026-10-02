@@ -10,12 +10,12 @@ interface GlassesShapeProps {
 }
 
 export const GlassesShape: React.FC<GlassesShapeProps> = ({
-  leftCx = 52,
-  rightCx = 148,
-  cy = 65,
-  radius = 42,
+  leftCx = 60,
+  rightCx = 140,
+  cy = 85,
+  radius = 35,
   color = 'var(--mascot-glasses, oklch(0.94 0.04 18))',
-  strokeWidth = 5.5,
+  strokeWidth = 5,
 }) => {
   const bridgeStartX = leftCx + radius;
   const bridgeEndX = rightCx - radius;
@@ -40,7 +40,7 @@ export const GlassesShape: React.FC<GlassesShapeProps> = ({
         stroke={color}
         strokeWidth={strokeWidth}
       />
-      {/* Bridge with gap between the 2 circles */}
+      {/* Center Bridge across gap */}
       <path
         d={`M ${bridgeStartX} ${cy} Q ${(leftCx + rightCx) / 2} ${cy - 4} ${bridgeEndX} ${cy}`}
         fill="none"
