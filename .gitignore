@@ -50,3 +50,5 @@ skills/
 .agents/skills/
 skills-lock.json
 docs/
+theme/
+themes/

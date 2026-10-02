@@ -15,6 +15,7 @@ import { HomeTab } from './pages/HomeTab';
 import { DueTab } from './pages/DueTab';
 import { ConflictResolutionPage } from './pages/ConflictResolutionPage';
 import { AccountManagementPage } from './pages/AccountManagementPage';
+import { ThemePreviewPage } from './pages/ThemePreviewPage';
 
 import { TransactionEditModal } from './components/transactions/TransactionEditModal';
 
@@ -183,6 +184,8 @@ export function App() {
                     />
                   }
                 />
+
+                <Route path="/theme-preview" element={<ThemePreviewPage />} />
               </Routes>
             </main>
 
