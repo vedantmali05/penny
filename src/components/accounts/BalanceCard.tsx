@@ -95,32 +95,32 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
 
   const getAmountFontSize = (text: string) => {
     const len = text.length;
-    if (len <= 8) return 'text-2xl sm:text-3xl';
-    if (len <= 11) return 'text-xl sm:text-2xl';
-    if (len <= 14) return 'text-lg sm:text-xl';
-    return 'text-base sm:text-lg';
+    if (len <= 8) return 'text-3xl sm:text-4xl';
+    if (len <= 11) return 'text-2xl sm:text-3xl';
+    if (len <= 14) return 'text-xl sm:text-2xl';
+    return 'text-lg sm:text-xl';
   };
 
   return (
     <Card
       onClick={onSelect}
       className={cn(
-        'flex flex-col justify-between p-5 min-w-[200px] w-64 h-36 scroll-snap-item cursor-pointer hover:shadow-md transition-all hover:scale-[1.01] overflow-hidden min-w-0',
+        'flex flex-col justify-between p-4 sm:p-4.5 min-w-[200px] w-64 h-28 sm:h-30 scroll-snap-item cursor-pointer hover:shadow-md transition-all hover:scale-[1.01] overflow-hidden min-w-0',
         className
       )}
     >
       <div className="flex items-center justify-between gap-2 min-w-0 w-full">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="p-2 rounded-xl bg-muted text-foreground shrink-0">{getIcon()}</span>
+          <span className="p-1.5 rounded-xl bg-muted text-foreground shrink-0">{getIcon()}</span>
           <span className="font-medium text-sm text-muted-foreground truncate min-w-0">
             {label}
           </span>
         </div>
-        {isDefault && <Badge variant="default" className="shrink-0 text-[10px]">Default</Badge>}
+        {isDefault && <Badge variant="default" className="shrink-0 text-[10px] px-2 py-0.5">Default</Badge>}
       </div>
 
       <div className="min-w-0 w-full text-right mt-auto">
-        <p className={cn("font-extrabold font-sans tracking-tight tabular-nums truncate text-foreground", getAmountFontSize(formattedAmount))}>
+        <p className={cn("font-extrabold font-sans tracking-tight tabular-nums truncate text-foreground leading-none", getAmountFontSize(formattedAmount))}>
           {formattedAmount}
         </p>
       </div>

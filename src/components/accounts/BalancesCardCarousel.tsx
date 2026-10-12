@@ -84,10 +84,10 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
             className="flex gap-3.5 overflow-x-auto pb-2 pt-1 pl-5 scroll-pl-5 scroll-snap-x no-scrollbar"
           >
             {/* Skeleton Card 1 (Default Account Shape) */}
-            <div className="w-64 h-36 rounded-2xl p-5 bg-white/20 animate-pulse flex flex-col justify-between shrink-0 shadow-xs border border-white/10">
+            <div className="w-64 h-28 sm:h-30 rounded-2xl p-4 sm:p-4.5 bg-white/20 animate-pulse flex flex-col justify-between shrink-0 shadow-xs border border-white/10">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="size-8 rounded-xl bg-white/30" />
+                  <div className="size-7 rounded-xl bg-white/30" />
                   <div className="w-20 h-4 rounded-md bg-white/30" />
                 </div>
                 <div className="w-12 h-4 rounded-full bg-white/25" />
@@ -98,10 +98,10 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
             </div>
 
             {/* Skeleton Card 2 */}
-            <div className="w-64 h-36 rounded-2xl p-5 bg-white/15 animate-pulse flex flex-col justify-between shrink-0 shadow-xs border border-white/10">
+            <div className="w-64 h-28 sm:h-30 rounded-2xl p-4 sm:p-4.5 bg-white/15 animate-pulse flex flex-col justify-between shrink-0 shadow-xs border border-white/10">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="size-8 rounded-xl bg-white/20" />
+                  <div className="size-7 rounded-xl bg-white/20" />
                   <div className="w-16 h-4 rounded-md bg-white/20" />
                 </div>
               </div>
@@ -111,9 +111,9 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
             </div>
 
             {/* Skeleton Add Balance */}
-            <div className="min-w-[150px] w-40 h-36 rounded-2xl border-2 border-dashed border-white/30 bg-white/10 shrink-0 animate-pulse flex flex-col items-center justify-center gap-2">
-              <div className="p-2.5 rounded-full bg-white/20">
-                <Plus className="size-5 text-white/50" />
+            <div className="min-w-[140px] w-36 h-28 sm:h-30 rounded-2xl border-2 border-dashed border-white/30 bg-white/10 shrink-0 animate-pulse flex flex-col items-center justify-center gap-1.5">
+              <div className="p-2 rounded-full bg-white/20">
+                <Plus className="size-4 text-white/50" />
               </div>
               <div className="w-16 h-3 rounded bg-white/20" />
             </div>
@@ -124,10 +124,10 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
             <button
               type="button"
               onClick={onAddAccountClick}
-              className="w-full h-36 rounded-2xl sm:rounded-3xl border-2 border-dashed border-white/40 hover:border-white/70 bg-white/15 hover:bg-white/25 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-2 text-white cursor-pointer p-6 group"
+              className="w-full h-28 sm:h-30 rounded-2xl sm:rounded-3xl border-2 border-dashed border-white/40 hover:border-white/70 bg-white/15 hover:bg-white/25 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-1.5 text-white cursor-pointer p-5 group"
             >
-              <div className="p-3 rounded-full bg-white/20 group-hover:bg-white/30 text-white transition-colors shadow-xs">
-                <Plus className="size-6 stroke-[2.5]" />
+              <div className="p-2.5 rounded-full bg-white/20 group-hover:bg-white/30 text-white transition-colors shadow-xs">
+                <Plus className="size-5 stroke-[2.5]" />
               </div>
               <span className="text-sm font-semibold">Add Balance</span>
             </button>
@@ -156,10 +156,10 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
             <button
               type="button"
               onClick={onAddAccountClick}
-              className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-white/40 hover:border-white/70 bg-white/15 hover:bg-white/25 min-w-[150px] w-40 h-36 scroll-snap-item shrink-0 transition-all text-white cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl border-2 border-dashed border-white/40 hover:border-white/70 bg-white/15 hover:bg-white/25 min-w-[140px] w-36 h-28 sm:h-30 scroll-snap-item shrink-0 transition-all text-white cursor-pointer"
             >
-              <div className="p-2.5 rounded-full bg-white/20 text-white">
-                <Plus className="size-5" />
+              <div className="p-2 rounded-full bg-white/20 text-white">
+                <Plus className="size-4.5" />
               </div>
               <span className="text-xs font-semibold">Add Balance</span>
             </button>
@@ -174,18 +174,18 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
       <div className="hidden md:block">
         {isLoading ? (
           <div className="grid grid-cols-2 gap-3">
-            <div className="h-32 p-4 rounded-2xl bg-white/20 animate-pulse border border-white/10" />
-            <div className="h-32 p-4 rounded-2xl bg-white/15 animate-pulse border border-white/10" />
+            <div className="h-28 p-4 rounded-2xl bg-white/20 animate-pulse border border-white/10" />
+            <div className="h-28 p-4 rounded-2xl bg-white/15 animate-pulse border border-white/10" />
           </div>
         ) : sortedAccounts.length === 0 ? (
           /* Empty State: 100% width Add Balance card when no accounts exist */
           <button
             type="button"
             onClick={onAddAccountClick}
-            className="w-full h-32 rounded-2xl border-2 border-dashed border-white/40 hover:border-white/70 bg-white/15 hover:bg-white/25 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-2 text-white cursor-pointer p-5 group"
+            className="w-full h-28 rounded-2xl border-2 border-dashed border-white/40 hover:border-white/70 bg-white/15 hover:bg-white/25 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-1.5 text-white cursor-pointer p-4 group"
           >
-            <div className="p-2.5 rounded-full bg-white/20 group-hover:bg-white/30 text-white transition-colors">
-              <Plus className="size-5 stroke-[2.5]" />
+            <div className="p-2 rounded-full bg-white/20 group-hover:bg-white/30 text-white transition-colors">
+              <Plus className="size-4.5 stroke-[2.5]" />
             </div>
             <span className="text-xs font-semibold">Add Balance</span>
           </button>
@@ -199,7 +199,7 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
                 type={acc.type}
                 isDefault={acc.isDefault}
                 variant="Card"
-                className="w-full min-w-0 h-32 p-4"
+                className="w-full min-w-0 h-28 p-4"
                 onSelect={() => onEditAccountClick?.(acc)}
               />
             ))}
@@ -208,9 +208,9 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
             <button
               type="button"
               onClick={onAddAccountClick}
-              className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl border-2 border-dashed border-white/40 hover:border-white/70 bg-white/15 hover:bg-white/25 h-32 transition-all text-white cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl border-2 border-dashed border-white/40 hover:border-white/70 bg-white/15 hover:bg-white/25 h-28 transition-all text-white cursor-pointer"
             >
-              <div className="p-2 rounded-full bg-white/20 text-white">
+              <div className="p-1.5 rounded-full bg-white/20 text-white">
                 <Plus className="size-4" />
               </div>
               <span className="text-xs font-semibold">Add Balance</span>
