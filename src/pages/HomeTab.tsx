@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Plus, ArrowLeft } from 'lucide-react';
 import { BalancesCardCarousel } from '../components/accounts/BalancesCardCarousel';
 import { TransactionFeed } from '../components/transactions/TransactionFeed';
@@ -39,6 +39,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
   const [activeTab, setActiveTab] = useState<FeedTab>('expenses');
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const feedSectionRef = useRef<HTMLElement>(null);
+  const balancesSectionRef = useRef<HTMLElement>(null);
   const isScrollingBackRef = useRef(false);
 
   useEffect(() => {
@@ -48,21 +49,13 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         return;
       }
 
-      if (isScrollingBackRef.current) return;
+      // During selection mode or programmatic scroll back, do not interfere
+      if (isScrollingBackRef.current || isSelectionMode) return;
 
+      const scrollY = window.scrollY;
       const feedEl = feedSectionRef.current;
       if (!feedEl) return;
 
-      // In selection mode: enforce staying in full screen and prevent scrolling above the feed
-      if (isSelectionMode) {
-        const targetTop = feedEl.offsetTop;
-        if (window.scrollY < targetTop) {
-          window.scrollTo({ top: targetTop });
-        }
-        return;
-      }
-
-      const scrollY = window.scrollY;
       const rect = feedEl.getBoundingClientRect();
 
       // Trigger full screen when the top of the feed reaches the top area (<= 75px)
@@ -71,7 +64,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         if (!isExpensesFullscreen) {
           setIsExpensesFullscreen?.(true);
         }
-      } else if (scrollY < 50) {
+      } else if ((rect.top > 80 && scrollY < 150) || scrollY < 60) {
         if (isExpensesFullscreen) {
           setIsExpensesFullscreen?.(false);
         }
@@ -82,52 +75,14 @@ export const HomeTab: React.FC<HomeTabProps> = ({
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isExpensesFullscreen, setIsExpensesFullscreen, isSelectionMode]);
 
-  // Lock downward drag (scrolling up past feed) during selection mode
-  useEffect(() => {
-    if (!isSelectionMode) return;
-
-    let touchStartY = 0;
-
-    const handleTouchStart = (e: TouchEvent) => {
-      touchStartY = e.touches[0]?.clientY || 0;
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-      if (!isSelectionMode) return;
-      const feedEl = feedSectionRef.current;
-      if (!feedEl) return;
-
-      const currentY = e.touches[0]?.clientY || 0;
-      const isDraggingDown = currentY > touchStartY;
-
-      // If at or above the feed top and trying to drag down (scroll up past feed)
-      if (window.scrollY <= feedEl.offsetTop && isDraggingDown) {
-        e.preventDefault();
-      }
-    };
-
-    window.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
-
-    return () => {
-      window.removeEventListener('touchstart', handleTouchStart);
-      window.removeEventListener('touchmove', handleTouchMove);
-    };
-  }, [isSelectionMode]);
-
-  const handleSelectionModeChange = (isSelecting: boolean) => {
+  const handleSelectionModeChange = useCallback((isSelecting: boolean) => {
     setIsSelectionMode(isSelecting);
     if (isSelecting) {
       if (window.innerWidth < 768) {
         setIsExpensesFullscreen?.(true);
-        if (window.scrollY < 140 && feedSectionRef.current) {
-          const targetTop = feedSectionRef.current.offsetTop;
-          window.scrollTo({ top: targetTop, behavior: 'smooth' });
-        }
       }
     }
-    // Full screen exit is intentionally NOT handled here
-  };
+  }, [setIsExpensesFullscreen]);
 
   const handleBackToBalances = () => {
     isScrollingBackRef.current = true;
@@ -159,7 +114,8 @@ export const HomeTab: React.FC<HomeTabProps> = ({
     <div className="w-full pb-24 md:pb-8">
       {/* MOBILE VIEW (< 768px): Single-column stacked stream */}
       <div className="md:hidden">
-        <section className="-mx-4 -mt-6">
+        {/* Balances Carousel */}
+        <section ref={balancesSectionRef} className="-mx-4 -mt-6">
           <BalancesCardCarousel
             accounts={accounts}
             totalBalance={totalBalance}
@@ -170,24 +126,34 @@ export const HomeTab: React.FC<HomeTabProps> = ({
           />
         </section>
 
-        {/* Mobile View Feed Section overlapping pink balances with rounded top sheet */}
+        {/* Mobile View Feed Section */}
         <section
           ref={feedSectionRef}
           className={cn(
-            "-mx-4 -mt-6 relative z-10 pb-6 px-4 sm:px-5 bg-card border-t border-border/30 space-y-4 transition-all duration-300",
-            isExpensesFullscreen
-              ? "rounded-t-none border-t-transparent pt-0 min-h-screen"
-              : "rounded-t-[32px] sm:rounded-t-[36px] pt-4"
+            "transition-all duration-300",
+            isSelectionMode
+              ? "fixed inset-0 z-40 overflow-y-auto bg-card px-4 sm:px-5 pb-28 pt-[max(env(safe-area-inset-top,0px),0.75rem)] space-y-4"
+              : cn(
+                  "-mx-4 -mt-6 relative z-10 pb-6 px-4 sm:px-5 bg-card border-t border-border/30 space-y-4",
+                  isExpensesFullscreen
+                    ? "rounded-t-none border-t-transparent pt-0 min-h-screen"
+                    : "rounded-t-[32px] sm:rounded-t-[36px] pt-4"
+                )
           )}
         >
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
             {/* Screen-Specific Sticky Header */}
             <div
               className={cn(
-                "sticky top-0 z-30 transition-all duration-300 -mx-4 sm:-mx-5 px-4 sm:px-5 flex items-center justify-between",
-                isExpensesFullscreen
-                  ? "bg-card/95 backdrop-blur-md border-b border-border/60 py-2.5 pt-[max(env(safe-area-inset-top,0px),0.75rem)] shadow-2xs"
-                  : "bg-transparent border-b-transparent py-0.5"
+                "sticky top-0 z-30 transition-all duration-300 flex items-center justify-between",
+                isSelectionMode
+                  ? "bg-card/95 backdrop-blur-md border-b border-border/60 py-2.5 -mx-4 sm:-mx-5 px-4 sm:px-5 shadow-2xs"
+                  : cn(
+                      "-mx-4 sm:-mx-5 px-4 sm:px-5",
+                      isExpensesFullscreen
+                        ? "bg-card/95 backdrop-blur-md border-b border-border/60 py-2.5 pt-[max(env(safe-area-inset-top,0px),0.75rem)] shadow-2xs"
+                        : "bg-transparent border-b-transparent py-0.5"
+                    )
               )}
             >
               {/* Back Button beside the Tabs (hidden during selection mode) */}
