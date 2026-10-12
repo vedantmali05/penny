@@ -243,7 +243,7 @@ export const BalanceEditModal: React.FC<BalanceEditModalProps> = ({
                           type="button"
                           variant="outline"
                           onClick={() => setIsTransferOpen(true)}
-                          className="h-8 px-3 gap-1.5 rounded-lg bg-secondary/70 hover:bg-secondary/90 text-foreground text-xs font-bold transition-all cursor-pointer border border-border/70 shadow-2xs active:scale-95"
+                          className="h-8 px-3 gap-1.5 rounded-lg bg-muted/70 hover:bg-muted/90 text-foreground text-xs font-bold transition-all cursor-pointer border border-border/70 shadow-2xs active:scale-95"
                         >
                           <ArrowLeftRight className="size-3.5 text-blue-500 stroke-[2.25]" />
                           <span>Transfer</span>

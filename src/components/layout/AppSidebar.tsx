@@ -13,7 +13,7 @@ import {
   SidebarRail,
   SidebarSeparator,
 } from '../ui/sidebar';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import {
   Wallet,
   House,
@@ -23,7 +23,6 @@ import {
   Banknote,
   PiggyBank,
   ShieldCheck,
-  Palette,
 } from 'lucide-react';
 import type { TabType, Account } from '../../types';
 
@@ -46,7 +45,6 @@ export function AppSidebar({
   onAddAccount,
   onEditAccount,
 }: AppSidebarProps) {
-  const navigate = useNavigate();
   const location = useLocation();
 
   return (
@@ -101,17 +99,6 @@ export function AppSidebar({
                       {unsettledDebtsCount}
                     </SidebarMenuBadge>
                   )}
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  isActive={location.pathname === '/theme-preview'}
-                  tooltip="Theme & Appearance"
-                  onClick={() => navigate('/theme-preview')}
-                >
-                  <Palette />
-                  <span>Theme</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

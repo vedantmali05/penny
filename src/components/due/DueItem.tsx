@@ -34,7 +34,7 @@ export const DueItem: React.FC<DueItemProps> = ({
           onEdit(debt);
         }
       }}
-      className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-secondary/60 hover:bg-secondary/90 border border-border/40 transition-all ${
+      className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-muted/60 hover:bg-muted/90 border border-border/40 transition-all ${
         isSettled ? 'opacity-65 cursor-default' : 'cursor-pointer'
       }`}
     >

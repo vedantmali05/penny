@@ -93,7 +93,7 @@ export const CreditBalanceModal: React.FC<CreditBalanceModalProps> = ({
               <Label htmlFor="credit-amount" className="text-xs font-semibold text-muted-foreground">
                 Credit Amount
               </Label>
-              <div className="relative flex items-center bg-secondary/70 hover:bg-secondary/90 border border-border/70 rounded-xl px-3.5 focus-within:bg-background focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all">
+              <div className="relative flex items-center bg-muted/70 hover:bg-muted/90 border border-border/70 rounded-xl px-3.5 focus-within:bg-background focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all">
                 <span className="text-foreground font-bold select-none text-base sm:text-lg pointer-events-none">
                   ₹
                 </span>

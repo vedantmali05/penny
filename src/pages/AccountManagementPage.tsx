@@ -362,7 +362,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
               <Button
                 type="submit"
                 disabled={!isDirty}
-                className="h-10 px-5 text-sm font-bold gap-2 rounded-xl shadow-sm bg-foreground text-background hover:bg-foreground/90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-10 px-5 text-sm font-bold gap-2 rounded-xl shadow-sm bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Check className="size-4" />
                 <span>Save Balance</span>
@@ -458,7 +458,7 @@ export const AccountManagementPage: React.FC<AccountManagementPageProps> = ({
                     type="button"
                     variant="outline"
                     onClick={() => setIsTransferOpen(true)}
-                    className="h-9 px-3.5 gap-2 rounded-xl bg-secondary/70 hover:bg-secondary/90 text-foreground text-xs font-bold transition-all border border-border/70 hover:border-blue-500/40 shadow-2xs cursor-pointer"
+                    className="h-9 px-3.5 gap-2 rounded-xl bg-muted/70 hover:bg-muted/90 text-foreground text-xs font-bold transition-all border border-border/70 hover:border-blue-500/40 shadow-2xs cursor-pointer"
                   >
                     <ArrowLeftRight className="size-4 text-blue-500 stroke-[2.25]" />
                     <span>Transfer Money</span>

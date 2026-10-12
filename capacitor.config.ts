@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.penny.app',
+  appId: 'vedantmali05.penny',
   appName: 'Penny',
   webDir: 'dist',
   server: {
@@ -11,6 +11,9 @@ const config: CapacitorConfig = {
     Keyboard: {
       resize: 'body',
       resizeOnFullScreen: true,
+    },
+    CapacitorUpdater: {
+      autoUpdate: 'atBackground',
     },
   },
 };

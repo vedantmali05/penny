@@ -15,7 +15,6 @@ import { HomeTab } from './pages/HomeTab';
 import { DueTab } from './pages/DueTab';
 import { ConflictResolutionPage } from './pages/ConflictResolutionPage';
 import { AccountManagementPage } from './pages/AccountManagementPage';
-import { ThemePreviewPage } from './pages/ThemePreviewPage';
 
 import { TransactionEditModal } from './components/transactions/TransactionEditModal';
 
@@ -113,7 +112,7 @@ export function App() {
               pendingCount={pendingSyncCount}
             />
 
-            <main className="flex-1 w-full max-w-none px-4 md:px-6 py-6">
+            <main className="flex-1 w-full max-w-none px-4 md:px-6 py-6 pb-24 md:pb-6">
               <Routes>
                 <Route
                   path="/"
@@ -184,15 +183,14 @@ export function App() {
                     />
                   }
                 />
-
-                <Route path="/theme-preview" element={<ThemePreviewPage />} />
               </Routes>
             </main>
 
-            {/* Mobile Navigation Sheet Trigger */}
+            {/* Mobile Bottom Navigation Bar */}
             <MobileNav
               activeTab={activeTab}
               onTabChange={handleTabChange}
+              unsettledDebtsCount={debts.length}
             />
           </SidebarInset>
         </div>

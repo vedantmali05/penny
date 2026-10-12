@@ -206,7 +206,7 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
 
   const renderPersonRow = (isTop: boolean) => (
     <div
-      className={`flex items-center gap-2 h-11 px-3.5 pr-16 border-b border-border/60 bg-secondary/70 hover:bg-secondary/90 transition-all ${isTop ? 'rounded-t-2xl' : ''
+      className={`flex items-center gap-2 h-11 px-3.5 pr-16 border-b border-border/60 bg-muted/70 hover:bg-muted/90 transition-all ${isTop ? 'rounded-t-2xl' : ''
         }`}
     >
       <Avatar className="size-5 shrink-0">

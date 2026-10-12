@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
 const inputGroupVariants = cva(
-  "group/input-group relative flex w-full min-w-0 items-center rounded-xl border border-border/70 bg-secondary/70 transition-all outline-none hover:bg-secondary/90 hover:border-border has-disabled:bg-muted/20 has-disabled:opacity-50 has-[[data-slot=input-group-control]:focus-visible]:bg-background has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:bg-secondary/50 dark:hover:bg-secondary/70 dark:has-[[data-slot=input-group-control]:focus-visible]:bg-background",
+  "group/input-group relative flex w-full min-w-0 items-center rounded-xl border border-border/70 bg-muted/70 transition-all outline-none hover:bg-muted/90 hover:border-border has-disabled:bg-muted/20 has-disabled:opacity-50 has-[[data-slot=input-group-control]:focus-visible]:bg-background has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/20 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:bg-muted/50 dark:hover:bg-muted/70 dark:has-[[data-slot=input-group-control]:focus-visible]:bg-background",
   {
     variants: {
       size: {

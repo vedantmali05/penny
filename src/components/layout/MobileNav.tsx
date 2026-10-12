@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../ui/sheet';
-import { Button } from '../ui/button';
-import { Menu, House, HeartHandshake, Wallet } from 'lucide-react';
+import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
+import { House, HeartHandshake } from 'lucide-react';
 import type { TabType } from '../../types';
 
 interface MobileNavProps {
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
+  unsettledDebtsCount?: number;
 }
 
 const navItems = [
@@ -14,46 +13,48 @@ const navItems = [
   { id: 'due' as TabType, label: 'Dues', icon: HeartHandshake },
 ];
 
-export function MobileNav({ activeTab, onTabChange }: MobileNavProps) {
-  const [open, setOpen] = useState(false);
-
+export function MobileNav({
+  activeTab,
+  onTabChange,
+  unsettledDebtsCount = 0,
+}: MobileNavProps) {
   return (
-    <div className="fixed bottom-4 right-4 z-40 md:hidden">
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger className="h-12 w-12 rounded-full shadow-lg bg-primary text-primary-foreground flex items-center justify-center border border-border">
-          <Menu className="h-6 w-6" />
-          <span className="sr-only">Toggle mobile menu</span>
-        </SheetTrigger>
-
-        <SheetContent side="bottom" className="rounded-t-3xl pb-8">
-          <SheetHeader className="text-left pb-4">
-            <div className="flex items-center gap-2">
-              <Wallet className="size-5 text-primary" />
-              <SheetTitle>Penny Navigation</SheetTitle>
-            </div>
-          </SheetHeader>
-
-          <div className="flex flex-col gap-2">
-            {navItems.map(({ id, label, icon: Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <Button
-                  key={id}
-                  variant={isActive ? 'default' : 'ghost'}
-                  className="justify-start gap-3 h-12 text-base rounded-2xl"
-                  onClick={() => {
-                    onTabChange(id);
-                    setOpen(false);
-                  }}
-                >
-                  <Icon className="h-5 w-5" />
-                  <span>{label}</span>
-                </Button>
-              );
-            })}
-          </div>
-        </SheetContent>
-      </Sheet>
-    </div>
+    <nav
+      aria-label="Mobile Navigation"
+      className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-card/95 backdrop-blur-md border-t border-border/80 shadow-lg"
+      style={{
+        paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 6px)',
+      }}
+    >
+      <TabsPrimitive.Root
+        value={activeTab}
+        onValueChange={(val) => onTabChange(val as TabType)}
+        className="w-full"
+      >
+        <TabsPrimitive.List
+          className="w-full h-15 flex items-stretch justify-around p-0 bg-transparent border-0"
+        >
+          {navItems.map(({ id, label, icon: Icon }) => (
+            <TabsPrimitive.Tab
+              key={id}
+              value={id}
+              className="group relative flex flex-col items-center justify-center flex-1 h-15 pt-2 pb-1.5 px-3 gap-1 bg-transparent border-0 outline-none select-none cursor-pointer text-muted-foreground hover:text-foreground data-active:text-primary transition-colors after:content-[''] after:absolute after:top-0 after:inset-x-5 after:h-[3px] after:rounded-full after:bg-primary after:opacity-0 after:scale-x-50 after:transition-all data-active:after:opacity-100 data-active:after:scale-x-100"
+            >
+              <div className="relative flex items-center justify-center">
+                <Icon className="size-5 shrink-0 transition-transform group-active:scale-90" />
+                {id === 'due' && unsettledDebtsCount > 0 && (
+                  <span className="absolute -top-1 -right-2.5 flex items-center justify-center min-w-4 h-4 px-1 rounded-full text-[9px] font-bold bg-amber-500 text-white shadow-xs">
+                    {unsettledDebtsCount}
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] leading-tight font-medium group-data-active:font-bold tracking-tight">
+                {label}
+              </span>
+            </TabsPrimitive.Tab>
+          ))}
+        </TabsPrimitive.List>
+      </TabsPrimitive.Root>
+    </nav>
   );
 }

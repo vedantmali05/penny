@@ -56,7 +56,7 @@ export const PeopleCombobox: React.FC<PeopleComboboxProps> = ({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           className={cn(
-            'relative flex items-center w-full h-11 border border-border/80 bg-secondary/70 hover:bg-secondary/90 text-foreground px-3.5 py-2 rounded-2xl text-sm shadow-2xs transition-all focus-within:ring-2 focus-within:ring-ring/20 focus-within:border-ring cursor-pointer',
+            'relative flex items-center w-full h-11 border border-border/80 bg-muted/70 hover:bg-muted/90 text-foreground px-3.5 py-2 rounded-2xl text-sm shadow-2xs transition-all focus-within:ring-2 focus-within:ring-ring/20 focus-within:border-ring cursor-pointer',
             triggerClassName
           )}
         >

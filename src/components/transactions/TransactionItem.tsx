@@ -67,7 +67,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           ? 'bg-primary/10 border-primary/50 shadow-xs ring-1 ring-primary/30'
           : isRecordOnly
           ? 'bg-muted/25 border border-dashed border-border/70 hover:bg-muted/45 hover:border-border'
-          : 'bg-secondary/60 border border-border/40 hover:bg-secondary/90'
+          : 'bg-muted/60 border border-border/40 hover:bg-muted/90'
       } ${isSelectionMode || isEditable ? 'cursor-pointer' : 'cursor-default'}`}
     >
       <div className="flex flex-row items-center justify-between w-full">

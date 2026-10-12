@@ -43,7 +43,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
     <div className="w-full pb-24 md:pb-8">
       {/* MOBILE VIEW (< 768px): Single-column stacked stream */}
       <div className="space-y-6 md:hidden">
-        <section>
+        <section className="-mx-4 -mt-6">
           <BalancesCardCarousel
             accounts={accounts}
             totalBalance={totalBalance}
