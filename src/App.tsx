@@ -51,7 +51,9 @@ export function App() {
   }, []);
 
   // Live queries from Dexie.js
-  const accounts = useLiveQuery(() => AccountRepository.getAccounts()) || [];
+  const liveAccounts = useLiveQuery(() => AccountRepository.getAccounts());
+  const isAccountsLoading = liveAccounts === undefined;
+  const accounts = liveAccounts || [];
   const transactions = useLiveQuery(() => TransactionRepository.getTransactions()) || [];
   const debts = useLiveQuery(() => DueRepository.getUnsettledDebts()) || [];
   const pendingSyncCount = useLiveQuery(() => db.syncQueue.count()) ?? 0;
@@ -121,6 +123,7 @@ export function App() {
                       accounts={accounts}
                       transactions={transactions}
                       totalBalance={totalBalance}
+                      isLoadingAccounts={isAccountsLoading}
                       onManageAccounts={handleAddAccount}
                       onAddAccount={handleAddAccount}
                       onEditAccount={handleEditAccount}

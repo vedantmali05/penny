@@ -169,31 +169,17 @@ export class SyncWorker {
 
   static async pushLocalToRemote(): Promise<void> {
     if (!navigator.onLine) return;
-    const currentUserId = getAuthUserId();
-    if (!currentUserId) return;
-
-    const tables: SyncEntityTable[] = ['accounts', 'transactions', 'debts', 'people'];
-
-    for (const tableName of tables) {
-      try {
-        const table = db[tableName] as any;
-        if (!table) continue;
-        const localRecords = await table.toArray();
-
-        for (const record of localRecords) {
-          const transformed = toSnakeCase(tableName, record);
-          transformed.user_id = currentUserId;
-          await supabase.from(tableName).upsert(transformed);
-        }
-      } catch (err) {
-        console.warn(`[SyncWorker] Push local to remote error for ${tableName}:`, err);
-      }
-    }
+    // Push pending queued mutations only — do not blindly clobber remote with stale records
+    await SyncWorker.flush();
   }
 
   static async pullAllFromRemote(): Promise<void> {
     if (!navigator.onLine) return;
     const tables: SyncEntityTable[] = ['accounts', 'transactions', 'debts', 'people'];
+
+    // Identify pending entities in local sync queue so in-flight local edits aren't discarded
+    const pendingItems = await SyncQueue.getPendingItems();
+    const pendingEntityIds = new Set(pendingItems.map((item) => item.entityId));
 
     for (const tableName of tables) {
       try {
@@ -201,16 +187,40 @@ export class SyncWorker {
           .from(tableName)
           .select('*');
 
-        if (error || !data) continue;
+        if (error || !data) {
+          if (error) console.warn(`[SyncWorker] Error pulling ${tableName} from remote:`, error.message);
+          continue;
+        }
 
         const table = db[tableName] as any;
         if (!table) continue;
 
         for (const remoteRow of data) {
           const camel = toCamelCase(tableName, remoteRow);
+
+          // Type normalization
+          if (tableName === 'accounts' && typeof camel.currentBalance === 'string') {
+            camel.currentBalance = parseFloat(camel.currentBalance) || 0;
+          }
+          if (camel.clientUpdatedAt) {
+            camel.clientUpdatedAt = Number(camel.clientUpdatedAt);
+          }
+
+          // Do NOT overwrite if this entity has a pending local uncommitted edit
+          if (pendingEntityIds.has(camel.id)) {
+            continue;
+          }
+
           const existing = await table.get(camel.id);
-          if (!existing || (camel.clientUpdatedAt && camel.clientUpdatedAt >= (existing.clientUpdatedAt || 0))) {
+          if (!existing) {
             await table.put(camel);
+          } else {
+            const remoteTs = camel.clientUpdatedAt || 0;
+            const localTs = existing.clientUpdatedAt || 0;
+            // Apply remote update if remote is newer or equal, or if local has no pending edits
+            if (remoteTs >= localTs - 2000 || !pendingEntityIds.has(camel.id)) {
+              await table.put(camel);
+            }
           }
         }
       } catch (err) {
@@ -220,45 +230,78 @@ export class SyncWorker {
   }
 
   static async handleRemoteChange(tableName: SyncEntityTable, payload: any): Promise<void> {
+    const table = db[tableName] as any;
+    if (!table) return;
+
+    if (payload.eventType === 'DELETE') {
+      const entityId = payload.old?.id;
+      if (entityId) {
+        await table.delete(entityId);
+      }
+      return;
+    }
+
     if (!payload.new) return;
     const camel = toCamelCase(tableName, payload.new);
-    const table = db[tableName] as any;
-    if (table) {
-      const existing = await table.get(camel.id);
-      if (!existing || (camel.clientUpdatedAt && camel.clientUpdatedAt >= (existing.clientUpdatedAt || 0))) {
-        await table.put(camel);
-      }
+    if (tableName === 'accounts' && typeof camel.currentBalance === 'string') {
+      camel.currentBalance = parseFloat(camel.currentBalance) || 0;
     }
+    if (camel.clientUpdatedAt) {
+      camel.clientUpdatedAt = Number(camel.clientUpdatedAt);
+    }
+
+    // Do NOT overwrite if we have a pending local uncommitted edit for this item
+    const pendingItems = await SyncQueue.getPendingItems();
+    if (pendingItems.some((item) => item.entityId === camel.id)) {
+      return;
+    }
+
+    await table.put(camel);
   }
 
   static subscribeToRealtime(): void {
     const tables: SyncEntityTable[] = ['accounts', 'transactions', 'debts', 'people'];
     for (const table of tables) {
-      supabase
-        .channel(`public:${table}`)
+      const channel = supabase.channel(`public:${table}:${Date.now()}`);
+      channel
         .on('postgres_changes', { event: '*', schema: 'public', table }, async (payload) => {
+          console.log(`[Realtime] Remote update on ${table}:`, payload.eventType);
           await SyncWorker.handleRemoteChange(table, payload);
         })
-        .subscribe();
+        .subscribe((status, err) => {
+          if (status === 'SUBSCRIBED') {
+            console.log(`[Realtime] Subscribed to ${table}`);
+          } else if (status === 'CHANNEL_ERROR') {
+            console.warn(`[Realtime] Subscription error on ${table}:`, err);
+          }
+        });
     }
   }
 
   static startSyncListeners(): void {
     if (typeof window !== 'undefined') {
+      // Tab focus / visibility change triggers immediate refresh
+      const onFocusOrVisible = () => {
+        if (document.visibilityState === 'visible' && navigator.onLine) {
+          SyncWorker.pullAllFromRemote().then(() => SyncWorker.flush());
+        }
+      };
+      window.addEventListener('focus', onFocusOrVisible);
+      document.addEventListener('visibilitychange', onFocusOrVisible);
       window.addEventListener('online', () => {
-        SyncWorker.pushLocalToRemote()
-          .then(() => SyncWorker.flush())
-          .then(() => SyncWorker.pullAllFromRemote());
+        SyncWorker.pullAllFromRemote().then(() => SyncWorker.flush());
       });
+
+      // Periodic background pull (every 10s when active) as reliable fallback
       setInterval(() => {
-        SyncWorker.pushLocalToRemote()
-          .then(() => SyncWorker.flush())
-          .then(() => SyncWorker.pullAllFromRemote());
-      }, 30000);
+        if (navigator.onLine && document.visibilityState === 'visible') {
+          SyncWorker.pullAllFromRemote().then(() => SyncWorker.flush());
+        }
+      }, 10000);
     }
+
     SyncWorker.subscribeToRealtime();
-    SyncWorker.pushLocalToRemote()
-      .then(() => SyncWorker.flush())
-      .then(() => SyncWorker.pullAllFromRemote());
+    // Pull latest data first, then flush local changes
+    SyncWorker.pullAllFromRemote().then(() => SyncWorker.flush());
   }
 }

@@ -10,6 +10,7 @@ interface HomeTabProps {
   accounts: Account[];
   transactions: Transaction[];
   totalBalance: number;
+  isLoadingAccounts?: boolean;
   onManageAccounts: () => void;
   onAddAccount: () => void;
   onEditAccount: (acc: Account) => void;
@@ -23,6 +24,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
   accounts,
   transactions,
   totalBalance,
+  isLoadingAccounts = false,
   onManageAccounts,
   onAddAccount,
   onEditAccount,
@@ -47,6 +49,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
           <BalancesCardCarousel
             accounts={accounts}
             totalBalance={totalBalance}
+            isLoading={isLoadingAccounts}
             onManageClick={onManageAccounts}
             onAddAccountClick={onAddAccount}
             onEditAccountClick={onEditAccount}
@@ -106,6 +109,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
           <BalancesCardCarousel
             accounts={accounts}
             totalBalance={totalBalance}
+            isLoading={isLoadingAccounts}
             onManageClick={onManageAccounts}
             onAddAccountClick={onAddAccount}
             onEditAccountClick={onEditAccount}
