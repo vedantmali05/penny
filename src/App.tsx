@@ -32,6 +32,9 @@ export function App() {
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
+  // Mobile Feed fullscreen mode state
+  const [isExpensesFullscreen, setIsExpensesFullscreen] = useState(false);
+
   // Auto reset client IndexedDB database to zero
   useEffect(() => {
     async function performFullReset() {
@@ -49,6 +52,13 @@ export function App() {
     }
     performFullReset();
   }, []);
+
+  // Reset fullscreen expenses state on route change
+  useEffect(() => {
+    if (location.pathname !== '/') {
+      setIsExpensesFullscreen(false);
+    }
+  }, [location.pathname]);
 
   // Live queries from Dexie.js
   const liveAccounts = useLiveQuery(() => AccountRepository.getAccounts());
@@ -112,6 +122,7 @@ export function App() {
             <TopHeader
               syncStatus={pendingSyncCount > 0 ? 'PENDING' : 'SYNCED'}
               pendingCount={pendingSyncCount}
+              isHidden={isExpensesFullscreen}
             />
 
             <main className="flex-1 w-full max-w-none px-4 md:px-6 py-6 pb-24 md:pb-6">
@@ -129,6 +140,8 @@ export function App() {
                       onEditAccount={handleEditAccount}
                       onAddTransaction={handleAddTransaction}
                       onEditTransaction={handleEditTransaction}
+                      isExpensesFullscreen={isExpensesFullscreen}
+                      setIsExpensesFullscreen={setIsExpensesFullscreen}
                     />
                   }
                 />
@@ -194,6 +207,7 @@ export function App() {
               activeTab={activeTab}
               onTabChange={handleTabChange}
               unsettledDebtsCount={debts.length}
+              isHidden={isExpensesFullscreen}
             />
           </SidebarInset>
         </div>

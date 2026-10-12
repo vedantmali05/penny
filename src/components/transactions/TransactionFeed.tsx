@@ -211,7 +211,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
         <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-2xl p-3 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-bottom-5 duration-200">
           <div className="flex items-center gap-2 pl-1">
             <span className="text-xs font-semibold text-foreground">
-              {selectedIds.size} of {collapsedTransactions.length} selected
+              {selectedIds.size}/{collapsedTransactions.length} selected
             </span>
           </div>
 

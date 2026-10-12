@@ -1,11 +1,13 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import { House, HeartHandshake } from 'lucide-react';
+import { cn } from '../../lib/utils';
 import type { TabType } from '../../types';
 
 interface MobileNavProps {
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
   unsettledDebtsCount?: number;
+  isHidden?: boolean;
 }
 
 const navItems = [
@@ -17,11 +19,15 @@ export function MobileNav({
   activeTab,
   onTabChange,
   unsettledDebtsCount = 0,
+  isHidden = false,
 }: MobileNavProps) {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-card/95 backdrop-blur-md border-t border-border/60"
+      className={cn(
+        "fixed bottom-0 inset-x-0 z-50 md:hidden bg-card/95 backdrop-blur-md border-t border-border/60 transition-transform duration-300 ease-in-out",
+        isHidden && "translate-y-full pointer-events-none"
+      )}
       style={{
         paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 6px)',
       }}

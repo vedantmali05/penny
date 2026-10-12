@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Plus, ArrowLeft } from 'lucide-react';
 import { BalancesCardCarousel } from '../components/accounts/BalancesCardCarousel';
 import { TransactionFeed } from '../components/transactions/TransactionFeed';
 import { Button } from '../components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs';
+import { cn } from '../lib/utils';
 import type { Account, Transaction } from '../types';
 
 interface HomeTabProps {
@@ -16,6 +17,8 @@ interface HomeTabProps {
   onEditAccount: (acc: Account) => void;
   onAddTransaction: () => void;
   onEditTransaction: (tx: Transaction) => void;
+  isExpensesFullscreen?: boolean;
+  setIsExpensesFullscreen?: (val: boolean) => void;
 }
 
 type FeedTab = 'expenses' | 'balance-updates' | 'all';
@@ -30,8 +33,62 @@ export const HomeTab: React.FC<HomeTabProps> = ({
   onEditAccount,
   onAddTransaction,
   onEditTransaction,
+  isExpensesFullscreen = false,
+  setIsExpensesFullscreen,
 }) => {
   const [activeTab, setActiveTab] = useState<FeedTab>('expenses');
+  const feedSectionRef = useRef<HTMLElement>(null);
+  const isScrollingBackRef = useRef(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.innerWidth >= 768) {
+        if (isExpensesFullscreen) setIsExpensesFullscreen?.(false);
+        return;
+      }
+
+      if (isScrollingBackRef.current) return;
+
+      const scrollY = window.scrollY;
+      const feedEl = feedSectionRef.current;
+      if (!feedEl) return;
+
+      const rect = feedEl.getBoundingClientRect();
+
+      // Trigger full screen when the top of the feed reaches the top area (<= 75px)
+      // or scrollY has scrolled past the balances section
+      if (rect.top <= 75 || scrollY >= 180) {
+        if (!isExpensesFullscreen) {
+          setIsExpensesFullscreen?.(true);
+        }
+      } else if (scrollY < 50) {
+        if (isExpensesFullscreen) {
+          setIsExpensesFullscreen?.(false);
+        }
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isExpensesFullscreen, setIsExpensesFullscreen]);
+
+  const handleBackToBalances = () => {
+    isScrollingBackRef.current = true;
+    setIsExpensesFullscreen?.(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const checkScrollEnd = () => {
+      if (window.scrollY <= 10) {
+        isScrollingBackRef.current = false;
+        window.removeEventListener('scroll', checkScrollEnd);
+      }
+    };
+    window.addEventListener('scroll', checkScrollEnd, { passive: true });
+    setTimeout(() => {
+      isScrollingBackRef.current = false;
+      window.removeEventListener('scroll', checkScrollEnd);
+    }, 600);
+  };
 
   const expensesTx = transactions.filter(
     (t) => t.mutationType === 'DEBIT' || t.mutationType === 'RECORD_ONLY'
@@ -57,14 +114,48 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         </section>
 
         {/* Mobile View Feed Section overlapping pink balances with rounded top sheet */}
-        <section className="-mx-4 -mt-6 relative z-10 pt-5 pb-6 px-4 sm:px-5 rounded-t-[32px] sm:rounded-t-[36px] bg-card border-t border-border/30 space-y-4 overflow-hidden">
+        <section
+          ref={feedSectionRef}
+          className={cn(
+            "-mx-4 -mt-6 relative z-10 pb-6 px-4 sm:px-5 bg-card border-t border-border/30 space-y-4 transition-all duration-300",
+            isExpensesFullscreen
+              ? "rounded-t-none border-t-transparent pt-0 min-h-screen"
+              : "rounded-t-[32px] sm:rounded-t-[36px] pt-4"
+          )}
+        >
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
-            <div className="flex items-center justify-end overflow-x-auto no-scrollbar py-0.5">
-              <TabsList variant="pills" className="flex gap-2 ml-auto">
-                <TabsTrigger value="expenses">Expenses</TabsTrigger>
-                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
-                <TabsTrigger value="all">All</TabsTrigger>
-              </TabsList>
+            {/* Screen-Specific Sticky Header */}
+            <div
+              className={cn(
+                "sticky top-0 z-30 transition-all duration-300 -mx-4 sm:-mx-5 px-4 sm:px-5 flex items-center justify-between",
+                isExpensesFullscreen
+                  ? "bg-card/95 backdrop-blur-md border-b border-border/60 py-2.5 pt-[max(env(safe-area-inset-top,0px),0.75rem)] shadow-2xs"
+                  : "bg-transparent border-b-transparent py-0.5"
+              )}
+            >
+              {/* Back Button beside the Tabs */}
+              <button
+                type="button"
+                onClick={handleBackToBalances}
+                aria-label="Back to balances"
+                className={cn(
+                  "flex items-center justify-center size-9 rounded-full bg-muted/70 hover:bg-muted text-foreground transition-all duration-300 cursor-pointer shrink-0 active:scale-90",
+                  isExpensesFullscreen
+                    ? "opacity-100 translate-x-0 pointer-events-auto mr-2"
+                    : "opacity-0 -translate-x-3 pointer-events-none w-0 h-0 p-0 m-0 overflow-hidden"
+                )}
+              >
+                <ArrowLeft className="size-4.5 stroke-[2.2]" />
+              </button>
+
+              {/* Tabs right aligned */}
+              <div className="flex items-center overflow-x-auto no-scrollbar py-0.5 ml-auto">
+                <TabsList variant="pills" className="flex gap-2 ml-auto">
+                  <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                  <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
+                  <TabsTrigger value="all">All</TabsTrigger>
+                </TabsList>
+              </div>
             </div>
 
             <TabsContent value="expenses" className="mt-4">
@@ -93,13 +184,18 @@ export const HomeTab: React.FC<HomeTabProps> = ({
           </Tabs>
         </section>
 
-        {/* Floating Action Button (FAB) on Mobile: above bottom navigation bar */}
+        {/* Floating Action Button (FAB) on Mobile: above bottom navigation bar or at bottom when nav hidden */}
         {activeTab === 'expenses' && (
           <button
             type="button"
             onClick={onAddTransaction}
             aria-label="Add Expense"
-            className="fixed right-5 bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] z-40 md:hidden h-12 px-5 rounded-full bg-companion-dark hover:bg-companion-dark/90 text-white shadow-md active:scale-95 transition-all flex items-center gap-2 font-bold text-sm cursor-pointer touch-manipulation shadow-companion-dark/25"
+            className={cn(
+              "fixed right-5 z-40 md:hidden h-12 px-5 rounded-full bg-companion-dark hover:bg-companion-dark/90 text-white shadow-md active:scale-95 transition-all flex items-center gap-2 font-bold text-sm cursor-pointer touch-manipulation shadow-companion-dark/25",
+              isExpensesFullscreen
+                ? "bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+                : "bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))]"
+            )}
           >
             <Plus className="size-5 stroke-[2.5]" />
             <span>Add</span>
