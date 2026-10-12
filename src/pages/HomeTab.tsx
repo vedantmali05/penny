@@ -57,25 +57,17 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         </section>
 
         {/* Mobile View Feed Section overlapping pink balances with rounded top sheet */}
-        <section className="-mx-4 -mt-6 relative z-10 pt-3 pb-6 px-4 sm:px-5 rounded-t-[32px] sm:rounded-t-[36px] bg-card border-t border-border/30 shadow-lg space-y-4 overflow-hidden">
+        <section className="-mx-4 -mt-6 relative z-10 pt-3 pb-6 px-4 sm:px-5 rounded-t-[32px] sm:rounded-t-[36px] bg-card border-t border-border/30 space-y-4 overflow-hidden">
           {/* Grab handle indicator matching reference */}
           <div className="w-10 h-1.5 rounded-full bg-muted-foreground/25 mx-auto mb-3" aria-hidden="true" />
 
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <TabsList className="h-9 p-1">
                 <TabsTrigger value="expenses" className="px-2.5 sm:px-3 text-xs sm:text-sm">Expenses</TabsTrigger>
                 <TabsTrigger value="balance-updates" className="px-2.5 sm:px-3 text-xs sm:text-sm">Balance Updates</TabsTrigger>
                 <TabsTrigger value="all" className="px-2.5 sm:px-3 text-xs sm:text-sm">All</TabsTrigger>
               </TabsList>
-
-              {activeTab === 'expenses' && (
-                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-3 sm:px-3.5 h-9 text-xs sm:text-sm font-medium cursor-pointer">
-                  <Plus className="size-4 stroke-[2.5]" />
-                  <span className="hidden sm:inline">Add Expense</span>
-                  <span className="sm:hidden">Add</span>
-                </Button>
-              )}
             </div>
 
             <TabsContent value="expenses" className="mt-4">
@@ -103,6 +95,19 @@ export const HomeTab: React.FC<HomeTabProps> = ({
             </TabsContent>
           </Tabs>
         </section>
+
+        {/* Floating Action Button (FAB) on Mobile: above bottom navigation bar */}
+        {activeTab === 'expenses' && (
+          <button
+            type="button"
+            onClick={onAddTransaction}
+            aria-label="Add Expense"
+            className="fixed right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-40 md:hidden h-12 px-5 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md active:scale-95 transition-all flex items-center gap-2 font-bold text-sm cursor-pointer touch-manipulation"
+          >
+            <Plus className="size-5 stroke-[2.5]" />
+            <span>Add</span>
+          </button>
+        )}
       </div>
 
       {/* TABLET & DESKTOP VIEW (>= 768px): 100% Width 2-Column Split Dashboard Pane */}

@@ -21,7 +21,7 @@ export function MobileNav({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-card/95 backdrop-blur-md border-t border-border/80 shadow-lg"
+      className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-card/95 backdrop-blur-md border-t border-border/60"
       style={{
         paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 6px)',
       }}
