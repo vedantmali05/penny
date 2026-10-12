@@ -22,6 +22,7 @@
     --secondary-foreground: #FFFFFF;
     --companion: #97B2FF;                         /* Companion primary (#97B2FF) */
     --companion-foreground: #FFFFFF;
+    --companion-dark: #4D74E6;                    /* Darker companion blue for contrast/FAB (#4D74E6) */
 
     --muted: #EEF2F8;                             /* Soft neutral surface */
     --muted-foreground: #727B91;                  /* Slate muted text */
@@ -189,6 +190,7 @@ input[type="number"] {
   --color-secondary: var(--secondary);
   --color-companion-foreground: var(--companion-foreground);
   --color-companion: var(--companion);
+  --color-companion-dark: var(--companion-dark);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);

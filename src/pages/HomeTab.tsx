@@ -102,7 +102,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
             type="button"
             onClick={onAddTransaction}
             aria-label="Add Expense"
-            className="fixed right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-40 md:hidden h-12 px-5 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md active:scale-95 transition-all flex items-center gap-2 font-bold text-sm cursor-pointer touch-manipulation"
+            className="fixed right-5 bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] z-40 md:hidden h-12 px-5 rounded-full bg-companion-dark hover:bg-companion-dark/90 text-white shadow-md active:scale-95 transition-all flex items-center gap-2 font-bold text-sm cursor-pointer touch-manipulation shadow-companion-dark/25"
           >
             <Plus className="size-5 stroke-[2.5]" />
             <span>Add</span>
