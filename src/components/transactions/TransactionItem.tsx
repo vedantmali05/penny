@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Check, ChevronDown, ChevronUp, Banknote, Landmark, Wallet, PiggyBank } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Check, ChevronDown, ChevronUp, Banknote, Landmark, Wallet, PiggyBank } from 'lucide-react';
 import { formatCurrency, formatTime } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { type Transaction, type Account, type AccountPresetType, isSplitTransaction } from '../../types';
@@ -18,6 +18,58 @@ interface TransactionItemProps {
 const cleanAccountName = (name?: string) => {
   if (!name) return '';
   return name.replace(/\s+Bank$/i, '').trim();
+};
+
+const getAccountType = (
+  accId?: string | null,
+  name?: string,
+  accList?: Account[]
+): AccountPresetType => {
+  if (accId && accList) {
+    const matched = accList.find((a) => a.id === accId);
+    if (matched) return matched.type;
+  }
+  if (name && accList) {
+    const clean = cleanAccountName(name).toLowerCase();
+    const matched = accList.find((a) => cleanAccountName(a.name).toLowerCase() === clean);
+    if (matched) return matched.type;
+  }
+  const lowerName = (name || '').toLowerCase();
+  if (lowerName === 'cash') return 'CASH';
+  if (
+    lowerName === 'online' ||
+    lowerName.includes('upi') ||
+    lowerName.includes('wallet') ||
+    lowerName.includes('gpay') ||
+    lowerName.includes('paytm') ||
+    lowerName.includes('phonepe')
+  ) {
+    return 'UPI_WALLET';
+  }
+  if (
+    lowerName.includes('bank') ||
+    lowerName === 'hdfc' ||
+    lowerName === 'sbi' ||
+    lowerName === 'icici' ||
+    lowerName === 'axis'
+  ) {
+    return 'BANK';
+  }
+  return 'CUSTOM';
+};
+
+const renderAccountIcon = (type: AccountPresetType, className = "size-3 shrink-0") => {
+  switch (type) {
+    case 'CASH':
+      return <Banknote className={className} />;
+    case 'BANK':
+      return <Landmark className={className} />;
+    case 'UPI_WALLET':
+      return <Wallet className={className} />;
+    case 'CUSTOM':
+    default:
+      return <PiggyBank className={className} />;
+  }
 };
 
 const getAccountIcon = (type?: AccountPresetType) => {
@@ -123,26 +175,29 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
               {isSplit ? (
                 <Badge
-                  variant="outline"
+                  variant="pink"
                   className="flex items-center gap-1 cursor-pointer select-none"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsExpanded(!isExpanded);
                   }}
                 >
+                  <PiggyBank className="size-3 shrink-0" />
                   <span>Split · {transaction.splits?.length} accounts</span>
                   {isExpanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
                 </Badge>
               ) : transaction.metadata?.fromAccountName && transaction.metadata?.toAccountName ? (
-                <Badge variant="outline" className="flex items-center gap-1">
-                  <Tag className="size-2.5 text-muted-foreground" />
+                <Badge variant="pink" className="flex items-center gap-1.5">
+                  {renderAccountIcon(getAccountType(undefined, transaction.metadata.fromAccountName, accounts))}
                   <span>{cleanAccountName(transaction.metadata.fromAccountName)}</span>
-                  <ArrowRight className="size-2.5 text-muted-foreground" />
+                  <ArrowRight className="size-2.5 opacity-60" />
+                  {renderAccountIcon(getAccountType(undefined, transaction.metadata.toAccountName, accounts))}
                   <span>{cleanAccountName(transaction.metadata.toAccountName)}</span>
                 </Badge>
               ) : accountName ? (
-                <Badge variant="outline">
-                  <Tag className="size-2.5" /> {cleanAccountName(accountName)}
+                <Badge variant="pink" className="flex items-center gap-1.5">
+                  {renderAccountIcon(getAccountType(transaction.accountId, accountName, accounts))}
+                  <span>{cleanAccountName(accountName)}</span>
                 </Badge>
               ) : null}
 

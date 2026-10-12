@@ -15,6 +15,7 @@ const badgeVariants = cva(
         emerald: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 font-medium",
         rose: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30 font-medium",
         amber: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 font-medium",
+        pink: "border-primary/35 bg-primary/10 text-primary hover:bg-primary/15 font-medium",
         outline: "border-border/60 bg-muted/50 text-muted-foreground hover:bg-muted font-medium",
         "record-only": "border-dashed border-muted-foreground/40 text-muted-foreground bg-transparent font-medium",
         ghost: "hover:bg-muted hover:text-muted-foreground border-transparent",
