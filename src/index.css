@@ -142,7 +142,9 @@ input[type="number"] {
 
 /* Scroll snap utilities for Balances Carousel */
 .scroll-snap-x {
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 1.25rem;
+  scroll-padding-right: 1.25rem;
 }
 .scroll-snap-item {
   scroll-snap-align: start;

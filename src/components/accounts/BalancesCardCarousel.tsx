@@ -30,8 +30,13 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
 
   // Always enforce starting scroll position at the first item when accounts load or change
   useEffect(() => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollLeft = 0;
+    const el = scrollContainerRef.current;
+    if (el) {
+      el.scrollLeft = 0;
+      const frame = requestAnimationFrame(() => {
+        if (el) el.scrollLeft = 0;
+      });
+      return () => cancelAnimationFrame(frame);
     }
   }, [accounts.length, isLoading]);
 
@@ -60,8 +65,8 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
       <div className="block md:hidden w-full">
         <div
           ref={scrollContainerRef}
-          style={{ overflowAnchor: 'none' }}
-          className="flex gap-3.5 overflow-x-auto pb-2 pt-1 pl-5 scroll-snap-x no-scrollbar"
+          style={{ overflowAnchor: 'none', scrollPaddingLeft: '1.25rem' }}
+          className="flex gap-3.5 overflow-x-auto pb-2 pt-1 pl-5 scroll-pl-5 scroll-snap-x no-scrollbar"
         >
           {isLoading ? (
             <>
@@ -123,7 +128,7 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
             <>
               {/* Individual Accounts starting with Default Account */}
               {sortedAccounts.map((acc) => (
-                <div key={acc.id} className="shrink-0">
+                <div key={acc.id} className="shrink-0 scroll-snap-item">
                   <BalanceCard
                     amount={acc.currentBalance}
                     label={acc.name}
