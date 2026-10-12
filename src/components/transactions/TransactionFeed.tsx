@@ -155,26 +155,6 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
 
   return (
     <div className="space-y-4 relative">
-      {/* Feed Control Bar */}
-      <div className="flex items-center justify-between pb-1">
-        <span className="text-xs text-muted-foreground font-medium">
-          {collapsedTransactions.length} transaction{collapsedTransactions.length === 1 ? '' : 's'}
-        </span>
-        <Button
-          variant={isSelectionMode ? 'secondary' : 'ghost'}
-          size="sm"
-          onClick={() => {
-            const nextMode = !isSelectionMode;
-            setIsSelectionMode(nextMode);
-            if (!nextMode) setSelectedIds(new Set());
-          }}
-          className="gap-1.5 text-xs h-7 px-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <Copy className="size-3.5" />
-          <span>{isSelectionMode ? 'Cancel Selection' : 'Select & Copy'}</span>
-        </Button>
-      </div>
-
       <div className="space-y-6">
         {Array.from(groupedMap.entries()).map(([dateStr, txList]) => {
           const dailySubtotal = txList.reduce((acc, t) => {

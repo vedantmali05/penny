@@ -57,10 +57,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         </section>
 
         {/* Mobile View Feed Section overlapping pink balances with rounded top sheet */}
-        <section className="-mx-4 -mt-6 relative z-10 pt-3 pb-6 px-4 sm:px-5 rounded-t-[32px] sm:rounded-t-[36px] bg-card border-t border-border/30 space-y-4 overflow-hidden">
-          {/* Grab handle indicator matching reference */}
-          <div className="w-10 h-1.5 rounded-full bg-muted-foreground/25 mx-auto mb-3" aria-hidden="true" />
-
+        <section className="-mx-4 -mt-6 relative z-10 pt-5 pb-6 px-4 sm:px-5 rounded-t-[32px] sm:rounded-t-[36px] bg-card border-t border-border/30 space-y-4 overflow-hidden">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
             <div className="flex items-center overflow-x-auto no-scrollbar py-0.5">
               <TabsList variant="pills" className="flex gap-2">
