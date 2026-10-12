@@ -34,27 +34,24 @@ export const DueItem: React.FC<DueItemProps> = ({
           onEdit(debt);
         }
       }}
-      className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-muted/60 hover:bg-muted/90 border border-border/40 transition-all ${
-        isSettled ? 'opacity-65 cursor-default' : 'cursor-pointer'
-      }`}
+      className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-muted/60 hover:bg-muted/90 border border-border/40 transition-all ${isSettled ? 'opacity-65 cursor-default' : 'cursor-pointer'
+        }`}
     >
       {/* Left side: Icon + Title & Metadata */}
       <div className="flex items-center gap-3 min-w-0 text-left">
         <div
-          className={`flex size-9 items-center justify-center rounded-xl border shrink-0 ${
-            isSettled
+          className={`flex size-9 items-center justify-center rounded-xl border shrink-0 ${isSettled
               ? 'bg-muted/40 border-border/40 text-muted-foreground/60'
               : 'bg-muted/70 border-border/60 text-foreground/80'
-          }`}
+            }`}
         >
           <HeartHandshake className="size-4" />
         </div>
 
         <div className="flex flex-col min-w-0">
           <h4
-            className={`font-semibold text-sm truncate leading-none ${
-              isSettled ? 'line-through text-muted-foreground' : 'text-foreground'
-            }`}
+            className={`font-semibold text-sm truncate leading-none ${isSettled ? 'line-through text-muted-foreground' : 'text-foreground'
+              }`}
           >
             {debt.label}
           </h4>
@@ -92,13 +89,12 @@ export const DueItem: React.FC<DueItemProps> = ({
       <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-4">
         <div className="flex flex-col items-end shrink-0 min-w-[70px]">
           <p
-            className={`font-semibold text-sm sm:text-base tabular-nums text-right ${
-              isSettled
+            className={`font-semibold text-sm sm:text-base tabular-nums text-right ${isSettled
                 ? 'line-through text-muted-foreground'
                 : isReceive
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-foreground'
-            }`}
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-foreground'
+              }`}
           >
             {formatCurrency(debt.remainingAmount > 0 && debt.remainingAmount < debt.amount ? debt.remainingAmount : debt.amount)}
           </p>
@@ -112,7 +108,7 @@ export const DueItem: React.FC<DueItemProps> = ({
           {debt.balanceDeductible && accountName ? (
             <Badge variant="outline" className="text-[10px] gap-1 px-1.5 py-0 mt-0.5 font-medium">
               <Tag className="size-2.5 text-muted-foreground" />
-              <span>@{cleanAccountName(accountName)}</span>
+              <span>{cleanAccountName(accountName)}</span>
             </Badge>
           ) : (
             <Badge variant="outline" className="text-[10px] gap-1 px-1.5 py-0 mt-0.5 text-muted-foreground font-medium">

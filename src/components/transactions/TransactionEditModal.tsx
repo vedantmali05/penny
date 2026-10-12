@@ -130,8 +130,8 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
         const firstAccount = splits && splits.length > 1
           ? null
           : (first.accountTag
-              ? (matchAccount(first.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
-              : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
+            ? (matchAccount(first.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+            : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
 
         await TransactionRepository.updateTransaction(
           targetIds,
@@ -154,8 +154,8 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
           const itemAccount = splits && splits.length > 1
             ? null
             : (item.accountTag
-                ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
-                : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
+              ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+              : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
 
           await TransactionRepository.addTransaction({
             userId: getAuthUserId(),
@@ -174,8 +174,8 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
           const itemAccount = splits && splits.length > 1
             ? null
             : (item.accountTag
-                ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
-                : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
+              ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
+              : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
 
           await TransactionRepository.addTransaction({
             userId: getAuthUserId(),
@@ -328,7 +328,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                             )}
                             {item.accountTag && (
                               <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium shrink-0">
-                                @{item.accountTag}
+                                {item.accountTag}
                               </span>
                             )}
                             {item.hasValidLabel ? (

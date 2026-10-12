@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Pencil, Check, ChevronDown, ChevronUp, Banknote, Landmark, Wallet, PiggyBank } from 'lucide-react';
+import { Tag, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ArrowRight, ScrollText, Calculator, Check, ChevronDown, ChevronUp, Banknote, Landmark, Wallet, PiggyBank } from 'lucide-react';
 import { formatCurrency, formatTime } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { type Transaction, type Account, type AccountPresetType, isSplitTransaction } from '../../types';
@@ -74,10 +74,10 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     <div
       onClick={handleClick}
       className={`group flex flex-col p-3.5 sm:p-4 rounded-2xl transition-all ${isSelected
-          ? 'bg-companion-dark/10 border-companion-dark/40 shadow-xs ring-1 ring-companion-dark/30'
-          : isRecordOnly
-            ? 'bg-muted/25 border border-dashed border-border/70 hover:bg-muted/45 hover:border-border'
-            : 'bg-muted/60 border border-border/40 hover:bg-muted/90'
+        ? 'bg-companion-dark/10 border-companion-dark/40 shadow-xs ring-1 ring-companion-dark/30'
+        : isRecordOnly
+          ? 'bg-muted/25 border border-dashed border-border/70 hover:bg-muted/45 hover:border-border'
+          : 'bg-muted/60 border border-border/40 hover:bg-muted/90'
         } ${isSelectionMode || isEditable ? 'cursor-pointer' : 'cursor-default'}`}
     >
       <div className="flex flex-row items-center justify-between w-full">
@@ -88,14 +88,14 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             onClick={handleIconClick}
             aria-label={isSelected ? 'Deselect transaction' : 'Select transaction'}
             className={`flex size-9 items-center justify-center rounded-lg border shrink-0 transition-all cursor-pointer focus:outline-hidden ${isSelected
-                ? 'bg-companion-dark border-companion-dark text-white shadow-xs scale-105'
-                : isTransfer
-                  ? 'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400 hover:border-blue-500/40 hover:bg-blue-500/15'
-                  : isCredit
-                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:border-emerald-500/40 hover:bg-emerald-500/15'
-                    : isRecordOnly
-                      ? 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400 hover:border-amber-500/40 hover:bg-amber-500/15'
-                      : 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/15'
+              ? 'bg-companion-dark border-companion-dark text-white shadow-xs scale-105'
+              : isTransfer
+                ? 'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400 hover:border-blue-500/40 hover:bg-blue-500/15'
+                : isCredit
+                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:border-emerald-500/40 hover:bg-emerald-500/15'
+                  : isRecordOnly
+                    ? 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400 hover:border-amber-500/40 hover:bg-amber-500/15'
+                    : 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/15'
               }`}
           >
             {isSelected ? (
@@ -160,12 +160,12 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           <div className="flex flex-col items-end">
             <p
               className={`font-semibold text-sm sm:text-base tabular-nums text-right ${isTransfer
-                  ? 'text-blue-600 dark:text-blue-400'
-                  : isCredit
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : isRecordOnly
-                      ? 'text-muted-foreground italic'
-                      : 'text-foreground'
+                ? 'text-blue-600 dark:text-blue-400'
+                : isCredit
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : isRecordOnly
+                    ? 'text-muted-foreground italic'
+                    : 'text-foreground'
                 }`}
             >
               {isTransfer
@@ -186,12 +186,6 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               </span>
             )}
           </div>
-
-          {!isSelectionMode && isEditable && (
-            <div className="p-1.5 rounded-lg bg-muted/60 text-muted-foreground group-hover:text-foreground group-hover:bg-muted opacity-0 group-hover:opacity-100 transition-all duration-200 shrink-0">
-              <Pencil className="size-3.5" />
-            </div>
-          )}
         </div>
       </div>
 

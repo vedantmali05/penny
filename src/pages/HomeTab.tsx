@@ -59,8 +59,8 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         {/* Mobile View Feed Section overlapping pink balances with rounded top sheet */}
         <section className="-mx-4 -mt-6 relative z-10 pt-5 pb-6 px-4 sm:px-5 rounded-t-[32px] sm:rounded-t-[36px] bg-card border-t border-border/30 space-y-4 overflow-hidden">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
-            <div className="flex items-center overflow-x-auto no-scrollbar py-0.5">
-              <TabsList variant="pills" className="flex gap-2">
+            <div className="flex items-center justify-end overflow-x-auto no-scrollbar py-0.5">
+              <TabsList variant="pills" className="flex gap-2 ml-auto">
                 <TabsTrigger value="expenses">Expenses</TabsTrigger>
                 <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
                 <TabsTrigger value="all">All</TabsTrigger>
@@ -125,19 +125,19 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         <section className="md:col-span-7 lg:col-span-8 xl:col-span-8 p-5 sm:p-6 rounded-3xl bg-card border border-border/40 shadow-2xs min-w-0">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-              <TabsList variant="pills" className="flex gap-2">
-                <TabsTrigger value="expenses">Expenses</TabsTrigger>
-                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
-                <TabsTrigger value="all">All</TabsTrigger>
-              </TabsList>
-
-              {activeTab === 'expenses' && (
+              {activeTab === 'expenses' ? (
                 <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-4 h-9 text-xs sm:text-sm font-semibold cursor-pointer bg-companion-dark hover:bg-companion-dark/90 text-white rounded-full">
                   <Plus className="size-4 stroke-[2.5]" />
                   <span className="hidden md:hidden lg:inline">Add Expense</span>
                   <span className="lg:hidden font-medium">Add</span>
                 </Button>
-              )}
+              ) : <div />}
+
+              <TabsList variant="pills" className="flex gap-2 ml-auto">
+                <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
+                <TabsTrigger value="all">All</TabsTrigger>
+              </TabsList>
             </div>
 
             <TabsContent value="expenses" className="mt-4">
