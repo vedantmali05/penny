@@ -136,6 +136,15 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
     });
   };
 
+  const handleItemIconClick = (id: string) => {
+    if (!isSelectionMode) {
+      setIsSelectionMode(true);
+      setSelectedIds(new Set([id]));
+    } else {
+      toggleSelect(id);
+    }
+  };
+
   const toggleSelectAll = () => {
     if (selectedIds.size === collapsedTransactions.length) {
       setSelectedIds(new Set());
@@ -188,6 +197,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
                     isSelectionMode={isSelectionMode}
                     isSelected={selectedIds.has(tx.id)}
                     onToggleSelect={() => toggleSelect(tx.id)}
+                    onIconClick={() => handleItemIconClick(tx.id)}
                   />
                 ))}
               </div>
@@ -198,7 +208,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
 
       {/* Floating Sticky Selection Action Bar */}
       {isSelectionMode && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-2xl p-3 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-bottom-5 duration-200">
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-2xl p-3 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-bottom-5 duration-200">
           <div className="flex items-center gap-2 pl-1">
             <span className="text-xs font-semibold text-foreground">
               {selectedIds.size} of {collapsedTransactions.length} selected
@@ -222,7 +232,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
               size="sm"
               disabled={selectedIds.size === 0}
               onClick={handleCopy}
-              className="gap-1.5 text-xs h-8 px-3 font-medium cursor-pointer"
+              className="gap-1.5 text-xs h-8 px-3 font-medium cursor-pointer bg-companion-dark hover:bg-companion-dark/90 text-white disabled:bg-muted disabled:text-muted-foreground"
             >
               <Copy className="size-3.5" />
               <span>Copy</span>

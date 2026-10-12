@@ -12,6 +12,7 @@ interface TransactionItemProps {
   isSelectionMode?: boolean;
   isSelected?: boolean;
   onToggleSelect?: () => void;
+  onIconClick?: () => void;
 }
 
 const cleanAccountName = (name?: string) => {
@@ -41,6 +42,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   isSelectionMode = false,
   isSelected = false,
   onToggleSelect,
+  onIconClick,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const isSplit = isSplitTransaction(transaction);
@@ -59,44 +61,46 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     }
   };
 
+  const handleIconClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onIconClick) {
+      onIconClick();
+    } else if (onToggleSelect) {
+      onToggleSelect();
+    }
+  };
+
   return (
     <div
       onClick={handleClick}
-      className={`group flex flex-col p-3.5 sm:p-4 rounded-2xl transition-all ${
-        isSelected
-          ? 'bg-primary/10 border-primary/50 shadow-xs ring-1 ring-primary/30'
+      className={`group flex flex-col p-3.5 sm:p-4 rounded-2xl transition-all ${isSelected
+          ? 'bg-companion-dark/10 border-companion-dark/40 shadow-xs ring-1 ring-companion-dark/30'
           : isRecordOnly
-          ? 'bg-muted/25 border border-dashed border-border/70 hover:bg-muted/45 hover:border-border'
-          : 'bg-muted/60 border border-border/40 hover:bg-muted/90'
-      } ${isSelectionMode || isEditable ? 'cursor-pointer' : 'cursor-default'}`}
+            ? 'bg-muted/25 border border-dashed border-border/70 hover:bg-muted/45 hover:border-border'
+            : 'bg-muted/60 border border-border/40 hover:bg-muted/90'
+        } ${isSelectionMode || isEditable ? 'cursor-pointer' : 'cursor-default'}`}
     >
       <div className="flex flex-row items-center justify-between w-full">
-        {/* Left side: Checkbox (if selecting) + Icon + Title & Metadata */}
+        {/* Left side: Icon (acting as select trigger & check indicator) + Title & Metadata */}
         <div className="flex items-center gap-3 min-w-0">
-          {isSelectionMode && (
-            <div
-              className={`size-5 rounded-md border transition-all shrink-0 flex items-center justify-center ${
-                isSelected
-                  ? 'bg-primary border-primary text-primary-foreground'
-                  : 'border-muted-foreground/40 bg-background/50 hover:border-foreground/60'
+          <button
+            type="button"
+            onClick={handleIconClick}
+            aria-label={isSelected ? 'Deselect transaction' : 'Select transaction'}
+            className={`flex size-9 items-center justify-center rounded-lg border shrink-0 transition-all cursor-pointer focus:outline-hidden ${isSelected
+                ? 'bg-companion-dark border-companion-dark text-white shadow-xs scale-105'
+                : isTransfer
+                  ? 'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400 hover:border-blue-500/40 hover:bg-blue-500/15'
+                  : isCredit
+                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:border-emerald-500/40 hover:bg-emerald-500/15'
+                    : isRecordOnly
+                      ? 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400 hover:border-amber-500/40 hover:bg-amber-500/15'
+                      : 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/15'
               }`}
-            >
-              {isSelected && <Check className="size-3.5 stroke-[3]" />}
-            </div>
-          )}
-
-          <div
-            className={`flex size-9 items-center justify-center rounded-lg border shrink-0 ${
-              isTransfer
-                ? 'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400'
-                : isCredit
-                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                : isRecordOnly
-                ? 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400'
-                : 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
-            }`}
           >
-            {isTransfer ? (
+            {isSelected ? (
+              <Check className="size-4.5 stroke-[2.5] animate-in zoom-in-75 duration-150" />
+            ) : isTransfer ? (
               <ArrowLeftRight className="size-4" />
             ) : isRecordOnly ? (
               <ScrollText className="size-4" />
@@ -105,7 +109,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             ) : (
               <ArrowUpRight className="size-4" />
             )}
-          </div>
+          </button>
 
           <div className="flex flex-col min-w-0 text-left">
             <div className="flex items-center gap-2">
@@ -116,7 +120,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
             <div className="flex items-center flex-wrap gap-1.5 mt-1.5 text-xs text-muted-foreground">
               <span className="text-[11px] font-medium">{formatTime(transaction.timestamp)}</span>
-              
+
               {isSplit ? (
                 <Badge
                   variant="outline"
@@ -132,13 +136,13 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               ) : transaction.metadata?.fromAccountName && transaction.metadata?.toAccountName ? (
                 <Badge variant="outline" className="flex items-center gap-1">
                   <Tag className="size-2.5 text-muted-foreground" />
-                  <span>@{cleanAccountName(transaction.metadata.fromAccountName)}</span>
+                  <span>{cleanAccountName(transaction.metadata.fromAccountName)}</span>
                   <ArrowRight className="size-2.5 text-muted-foreground" />
-                  <span>@{cleanAccountName(transaction.metadata.toAccountName)}</span>
+                  <span>{cleanAccountName(transaction.metadata.toAccountName)}</span>
                 </Badge>
               ) : accountName ? (
                 <Badge variant="outline">
-                  <Tag className="size-2.5" /> @{cleanAccountName(accountName)}
+                  <Tag className="size-2.5" /> {cleanAccountName(accountName)}
                 </Badge>
               ) : null}
 
@@ -155,23 +159,22 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
         <div className="flex items-center gap-2.5 shrink-0 ml-3">
           <div className="flex flex-col items-end">
             <p
-              className={`font-semibold text-sm sm:text-base tabular-nums text-right ${
-                isTransfer
+              className={`font-semibold text-sm sm:text-base tabular-nums text-right ${isTransfer
                   ? 'text-blue-600 dark:text-blue-400'
                   : isCredit
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : isRecordOnly
-                  ? 'text-muted-foreground italic'
-                  : 'text-foreground'
-              }`}
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : isRecordOnly
+                      ? 'text-muted-foreground italic'
+                      : 'text-foreground'
+                }`}
             >
               {isTransfer
                 ? ''
                 : isCredit
-                ? '+'
-                : isRecordOnly
-                ? ''
-                : '-'}
+                  ? '+'
+                  : isRecordOnly
+                    ? ''
+                    : '-'}
               {formatCurrency(transaction.amount)}
             </p>
 
