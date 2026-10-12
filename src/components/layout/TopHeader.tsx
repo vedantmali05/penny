@@ -22,7 +22,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 flex items-center justify-between px-4 md:px-6 py-3.5 bg-card/80 backdrop-blur-md border-b border-border/60 transition-transform duration-300 ease-in-out",
+        "sticky top-0 z-30 hidden md:flex items-center justify-between px-4 md:px-6 py-3.5 bg-card/80 backdrop-blur-md border-b border-border/60 transition-transform duration-300 ease-in-out",
         isHidden && "max-md:-translate-y-full max-md:pointer-events-none",
         className
       )}
