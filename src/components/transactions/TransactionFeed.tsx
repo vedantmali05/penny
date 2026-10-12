@@ -3,7 +3,6 @@ import { Copy, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { TransactionItem } from './TransactionItem';
 import { formatDate, formatCurrency, formatTransactionsForClipboard } from '../../lib/utils';
-import { Button } from '../ui/button';
 import type { Transaction, Account } from '../../types';
 
 interface TransactionFeedProps {
@@ -217,48 +216,43 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
 
       {/* Floating Sticky Selection Action Bar */}
       {isSelectionMode && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-2xl p-3 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-bottom-5 duration-200">
-          <div className="flex items-center gap-2 pl-1">
-            <span className="text-xs font-semibold text-foreground">
+        <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-neutral-900/95 dark:bg-neutral-950/95 backdrop-blur-xl border border-neutral-700/70 shadow-2xl rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200 text-white">
+          <div className="flex items-center gap-2 pl-1.5">
+            <span className="text-xs font-semibold text-white tracking-tight">
               {selectedIds.size}/{collapsedTransactions.length} selected
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
+          <div className="flex items-center gap-1.5">
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
               onClick={toggleSelectAll}
-              className="text-xs h-8 px-2.5 cursor-pointer"
+              className="text-xs h-8 px-2.5 font-medium text-neutral-300 hover:text-white hover:bg-neutral-800/80 active:bg-neutral-800 rounded-lg transition-colors cursor-pointer"
             >
               {selectedIds.size === collapsedTransactions.length ? 'Deselect All' : 'Select All'}
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="default"
-              size="sm"
               disabled={selectedIds.size === 0}
               onClick={handleCopy}
-              className="gap-1.5 text-xs h-8 px-3 font-medium cursor-pointer bg-companion-dark hover:bg-companion-dark/90 text-white disabled:bg-muted disabled:text-muted-foreground"
+              className="inline-flex items-center justify-center gap-1.5 text-xs h-8 px-3.5 font-semibold rounded-lg bg-white text-neutral-950 hover:bg-neutral-100 active:bg-neutral-200 transition-colors shadow-xs cursor-pointer disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed"
             >
               <Copy className="size-3.5" />
               <span>Copy</span>
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={() => {
                 setIsSelectionMode(false);
                 setSelectedIds(new Set());
               }}
-              className="text-xs h-8 px-2.5 cursor-pointer"
+              aria-label="Exit selection mode"
+              className="flex items-center justify-center size-8 rounded-lg bg-neutral-800/80 hover:bg-neutral-700/80 active:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700/50 transition-colors cursor-pointer shrink-0"
             >
-              <X className="size-3.5" />
-            </Button>
+              <X className="size-4" />
+            </button>
           </div>
         </div>
       )}
