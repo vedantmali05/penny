@@ -62,7 +62,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         if (!isExpensesFullscreen) {
           setIsExpensesFullscreen?.(true);
         }
-      } else if (scrollY < 50) {
+      } else if (scrollY < 50 && !isSelectionMode) {
         if (isExpensesFullscreen) {
           setIsExpensesFullscreen?.(false);
         }
@@ -71,7 +71,21 @@ export const HomeTab: React.FC<HomeTabProps> = ({
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [isExpensesFullscreen, setIsExpensesFullscreen]);
+  }, [isExpensesFullscreen, setIsExpensesFullscreen, isSelectionMode]);
+
+  const handleSelectionModeChange = (isSelecting: boolean) => {
+    setIsSelectionMode(isSelecting);
+    if (isSelecting) {
+      if (window.innerWidth < 768) {
+        setIsExpensesFullscreen?.(true);
+        if (window.scrollY < 140 && feedSectionRef.current) {
+          const targetTop = feedSectionRef.current.offsetTop;
+          window.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+      }
+    }
+    // Full screen exit is intentionally NOT handled here
+  };
 
   const handleBackToBalances = () => {
     isScrollingBackRef.current = true;
@@ -164,7 +178,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
                 transactions={expensesTx}
                 accounts={accounts}
                 onEditTransaction={onEditTransaction}
-                onSelectionModeChange={setIsSelectionMode}
+                onSelectionModeChange={handleSelectionModeChange}
               />
             </TabsContent>
 
@@ -173,7 +187,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
                 transactions={balanceUpdatesTx}
                 accounts={accounts}
                 onEditTransaction={onEditTransaction}
-                onSelectionModeChange={setIsSelectionMode}
+                onSelectionModeChange={handleSelectionModeChange}
               />
             </TabsContent>
 
@@ -182,7 +196,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
                 transactions={allTx}
                 accounts={accounts}
                 onEditTransaction={onEditTransaction}
-                onSelectionModeChange={setIsSelectionMode}
+                onSelectionModeChange={handleSelectionModeChange}
               />
             </TabsContent>
           </Tabs>
