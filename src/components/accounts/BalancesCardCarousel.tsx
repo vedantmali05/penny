@@ -41,7 +41,7 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
   }, [accounts.length, isLoading]);
 
   return (
-    <div className="w-full bg-primary text-primary-foreground rounded-none md:rounded-3xl py-5 md:p-6 shadow-sm overflow-hidden">
+    <div className="w-full bg-primary text-primary-foreground rounded-none md:rounded-3xl pt-5 pb-9 md:p-6 shadow-sm overflow-hidden">
       {/* Section Header: Total Amount written directly */}
       <div className="flex items-center justify-between mb-4 px-5 md:px-0">
         <div>

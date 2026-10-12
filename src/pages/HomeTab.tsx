@@ -44,7 +44,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
   return (
     <div className="w-full pb-24 md:pb-8">
       {/* MOBILE VIEW (< 768px): Single-column stacked stream */}
-      <div className="space-y-6 md:hidden">
+      <div className="md:hidden">
         <section className="-mx-4 -mt-6">
           <BalancesCardCarousel
             accounts={accounts}
@@ -56,8 +56,11 @@ export const HomeTab: React.FC<HomeTabProps> = ({
           />
         </section>
 
-        {/* Mobile View Feed Section */}
-        <section className="mt-6 p-4 sm:p-5 rounded-3xl bg-card border border-border/40 shadow-2xs space-y-4 overflow-hidden">
+        {/* Mobile View Feed Section overlapping pink balances with rounded top sheet */}
+        <section className="-mx-4 -mt-6 relative z-10 pt-3 pb-6 px-4 sm:px-5 rounded-t-[32px] sm:rounded-t-[36px] bg-card border-t border-border/30 shadow-lg space-y-4 overflow-hidden">
+          {/* Grab handle indicator matching reference */}
+          <div className="w-10 h-1.5 rounded-full bg-muted-foreground/25 mx-auto mb-3" aria-hidden="true" />
+
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <TabsList className="h-9 p-1">
