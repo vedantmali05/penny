@@ -91,6 +91,16 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
     );
   }
 
+  const formattedAmount = formatCurrency(amount);
+
+  const getAmountFontSize = (text: string) => {
+    const len = text.length;
+    if (len <= 8) return 'text-2xl sm:text-3xl';
+    if (len <= 11) return 'text-xl sm:text-2xl';
+    if (len <= 14) return 'text-lg sm:text-xl';
+    return 'text-base sm:text-lg';
+  };
+
   return (
     <Card
       onClick={onSelect}
@@ -109,12 +119,9 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
         {isDefault && <Badge variant="default" className="shrink-0 text-[10px]">Default</Badge>}
       </div>
 
-      <div className="min-w-0 w-full">
-        <p className="text-[10px] sm:text-[11px] text-muted-foreground font-sans uppercase tracking-wider font-semibold truncate">
-          Current Balance
-        </p>
-        <p className="text-lg sm:text-xl lg:text-2xl font-bold font-sans tracking-tight tabular-nums mt-0.5 truncate min-w-0">
-          {formatCurrency(amount)}
+      <div className="min-w-0 w-full text-right mt-auto">
+        <p className={cn("font-extrabold font-sans tracking-tight tabular-nums truncate text-foreground", getAmountFontSize(formattedAmount))}>
+          {formattedAmount}
         </p>
       </div>
     </Card>

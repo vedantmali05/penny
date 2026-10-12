@@ -92,9 +92,8 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
                 </div>
                 <div className="w-12 h-4 rounded-full bg-white/25" />
               </div>
-              <div>
-                <div className="w-24 h-3 rounded bg-white/20 mb-2" />
-                <div className="w-32 h-6 rounded bg-white/30" />
+              <div className="w-full flex justify-end mt-auto">
+                <div className="w-28 h-7 rounded-lg bg-white/30" />
               </div>
             </div>
 
@@ -106,9 +105,8 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
                   <div className="w-16 h-4 rounded-md bg-white/20" />
                 </div>
               </div>
-              <div>
-                <div className="w-20 h-3 rounded bg-white/15 mb-2" />
-                <div className="w-28 h-6 rounded bg-white/20" />
+              <div className="w-full flex justify-end mt-auto">
+                <div className="w-24 h-7 rounded-lg bg-white/20" />
               </div>
             </div>
 
