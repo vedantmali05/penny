@@ -62,11 +62,11 @@ export const HomeTab: React.FC<HomeTabProps> = ({
           <div className="w-10 h-1.5 rounded-full bg-muted-foreground/25 mx-auto mb-3" aria-hidden="true" />
 
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
-            <div className="flex items-center justify-between gap-2">
-              <TabsList className="h-9 p-1">
-                <TabsTrigger value="expenses" className="px-2.5 sm:px-3 text-xs sm:text-sm">Expenses</TabsTrigger>
-                <TabsTrigger value="balance-updates" className="px-2.5 sm:px-3 text-xs sm:text-sm">Balance Updates</TabsTrigger>
-                <TabsTrigger value="all" className="px-2.5 sm:px-3 text-xs sm:text-sm">All</TabsTrigger>
+            <div className="flex items-center overflow-x-auto no-scrollbar py-0.5">
+              <TabsList variant="pills" className="flex gap-2">
+                <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
+                <TabsTrigger value="all">All</TabsTrigger>
               </TabsList>
             </div>
 
@@ -128,14 +128,14 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         <section className="md:col-span-7 lg:col-span-8 xl:col-span-8 p-5 sm:p-6 rounded-3xl bg-card border border-border/40 shadow-2xs min-w-0">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FeedTab)} className="w-full">
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-              <TabsList className="h-9 p-1">
-                <TabsTrigger value="expenses" className="px-2.5 sm:px-3 text-xs sm:text-sm">Expenses</TabsTrigger>
-                <TabsTrigger value="balance-updates" className="px-2.5 sm:px-3 text-xs sm:text-sm">Balance Updates</TabsTrigger>
-                <TabsTrigger value="all" className="px-2.5 sm:px-3 text-xs sm:text-sm">All</TabsTrigger>
+              <TabsList variant="pills" className="flex gap-2">
+                <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                <TabsTrigger value="balance-updates">Balance Updates</TabsTrigger>
+                <TabsTrigger value="all">All</TabsTrigger>
               </TabsList>
 
               {activeTab === 'expenses' && (
-                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-3 sm:px-3.5 h-9 text-xs sm:text-sm font-medium cursor-pointer">
+                <Button onClick={onAddTransaction} className="gap-1.5 shadow-2xs shrink-0 px-4 h-9 text-xs sm:text-sm font-semibold cursor-pointer bg-companion-dark hover:bg-companion-dark/90 text-white rounded-full">
                   <Plus className="size-4 stroke-[2.5]" />
                   <span className="hidden md:hidden lg:inline">Add Expense</span>
                   <span className="lg:hidden font-medium">Add</span>
