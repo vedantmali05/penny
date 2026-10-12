@@ -50,10 +50,19 @@ export const HomeTab: React.FC<HomeTabProps> = ({
 
       if (isScrollingBackRef.current) return;
 
-      const scrollY = window.scrollY;
       const feedEl = feedSectionRef.current;
       if (!feedEl) return;
 
+      // In selection mode: enforce staying in full screen and prevent scrolling above the feed
+      if (isSelectionMode) {
+        const targetTop = feedEl.offsetTop;
+        if (window.scrollY < targetTop) {
+          window.scrollTo({ top: targetTop });
+        }
+        return;
+      }
+
+      const scrollY = window.scrollY;
       const rect = feedEl.getBoundingClientRect();
 
       // Trigger full screen when the top of the feed reaches the top area (<= 75px)
@@ -62,7 +71,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
         if (!isExpensesFullscreen) {
           setIsExpensesFullscreen?.(true);
         }
-      } else if (scrollY < 50 && !isSelectionMode) {
+      } else if (scrollY < 50) {
         if (isExpensesFullscreen) {
           setIsExpensesFullscreen?.(false);
         }
@@ -72,6 +81,39 @@ export const HomeTab: React.FC<HomeTabProps> = ({
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isExpensesFullscreen, setIsExpensesFullscreen, isSelectionMode]);
+
+  // Lock downward drag (scrolling up past feed) during selection mode
+  useEffect(() => {
+    if (!isSelectionMode) return;
+
+    let touchStartY = 0;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0]?.clientY || 0;
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!isSelectionMode) return;
+      const feedEl = feedSectionRef.current;
+      if (!feedEl) return;
+
+      const currentY = e.touches[0]?.clientY || 0;
+      const isDraggingDown = currentY > touchStartY;
+
+      // If at or above the feed top and trying to drag down (scroll up past feed)
+      if (window.scrollY <= feedEl.offsetTop && isDraggingDown) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+
+    return () => {
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+    };
+  }, [isSelectionMode]);
 
   const handleSelectionModeChange = (isSelecting: boolean) => {
     setIsSelectionMode(isSelecting);
@@ -148,14 +190,14 @@ export const HomeTab: React.FC<HomeTabProps> = ({
                   : "bg-transparent border-b-transparent py-0.5"
               )}
             >
-              {/* Back Button beside the Tabs */}
+              {/* Back Button beside the Tabs (hidden during selection mode) */}
               <button
                 type="button"
                 onClick={handleBackToBalances}
                 aria-label="Back to balances"
                 className={cn(
                   "flex items-center justify-center size-9 rounded-full bg-muted/70 hover:bg-muted text-foreground transition-all duration-300 cursor-pointer shrink-0 active:scale-90",
-                  isExpensesFullscreen
+                  isExpensesFullscreen && !isSelectionMode
                     ? "opacity-100 translate-x-0 pointer-events-auto mr-2"
                     : "opacity-0 -translate-x-3 pointer-events-none w-0 h-0 p-0 m-0 overflow-hidden"
                 )}
