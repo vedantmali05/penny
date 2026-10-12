@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Copy, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { TransactionItem } from './TransactionItem';
@@ -10,6 +10,7 @@ interface TransactionFeedProps {
   transactions: Transaction[];
   accounts: Account[];
   onEditTransaction?: (transaction: Transaction) => void;
+  onSelectionModeChange?: (isSelecting: boolean) => void;
 }
 
 function collapseTransferTransactions(
@@ -96,9 +97,17 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
   transactions,
   accounts,
   onEditTransaction,
+  onSelectionModeChange,
 }) => {
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    onSelectionModeChange?.(isSelectionMode);
+    return () => {
+      onSelectionModeChange?.(false);
+    };
+  }, [isSelectionMode, onSelectionModeChange]);
 
   if (transactions.length === 0) {
     return (

@@ -37,6 +37,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
   setIsExpensesFullscreen,
 }) => {
   const [activeTab, setActiveTab] = useState<FeedTab>('expenses');
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
   const feedSectionRef = useRef<HTMLElement>(null);
   const isScrollingBackRef = useRef(false);
 
@@ -163,6 +164,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
                 transactions={expensesTx}
                 accounts={accounts}
                 onEditTransaction={onEditTransaction}
+                onSelectionModeChange={setIsSelectionMode}
               />
             </TabsContent>
 
@@ -171,6 +173,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
                 transactions={balanceUpdatesTx}
                 accounts={accounts}
                 onEditTransaction={onEditTransaction}
+                onSelectionModeChange={setIsSelectionMode}
               />
             </TabsContent>
 
@@ -179,6 +182,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
                 transactions={allTx}
                 accounts={accounts}
                 onEditTransaction={onEditTransaction}
+                onSelectionModeChange={setIsSelectionMode}
               />
             </TabsContent>
           </Tabs>
@@ -194,7 +198,8 @@ export const HomeTab: React.FC<HomeTabProps> = ({
               "fixed right-5 z-40 md:hidden h-12 px-5 rounded-full bg-companion-dark hover:bg-companion-dark/90 text-white shadow-md active:scale-95 transition-all flex items-center gap-2 font-bold text-sm cursor-pointer touch-manipulation shadow-companion-dark/25",
               isExpensesFullscreen
                 ? "bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
-                : "bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))]"
+                : "bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))]",
+              isSelectionMode && "scale-0 opacity-0 pointer-events-none"
             )}
           >
             <Plus className="size-5 stroke-[2.5]" />
