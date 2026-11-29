@@ -31,12 +31,12 @@ export async function ensureAuth(): Promise<string> {
     return cachedUserId;
   }
   try {
-    const ownerEmail = 'solo@penny.app';
-    const ownerPassword = 'penny-solo-ledger-2026';
+    const ownerEmail = import.meta.env.VITE_OWNER_EMAIL || 'solo@penny.app';
+    const ownerPassword = import.meta.env.VITE_OWNER_PASSWORD || 'penny-solo-ledger-2026';
 
     // 1. Check existing session - enforce solo@penny.app user session
     const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user?.email === ownerEmail) {
+    if (session?.user && session.user.email === ownerEmail) {
       cachedUserId = session.user.id;
       return cachedUserId;
     }

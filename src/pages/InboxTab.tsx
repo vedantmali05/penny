@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Inbox, RefreshCw, Trash2 } from 'lucide-react';
+import { Inbox, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '../db/db';
 import type { Account } from '../types';
@@ -18,11 +18,13 @@ import { Button } from '../components/ui/button';
 interface InboxTabProps {
   accounts: Account[];
   onApproveCandidate: (candidate: SmsCandidate) => void;
+  onOpenSecurity?: () => void;
 }
 
 export const InboxTab: React.FC<InboxTabProps> = ({
   accounts,
   onApproveCandidate,
+  onOpenSecurity,
 }) => {
   const [hasPermission, setHasPermission] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
@@ -135,6 +137,18 @@ export const InboxTab: React.FC<InboxTabProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {onOpenSecurity && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onOpenSecurity}
+              aria-label="App Security"
+              className="text-xs rounded-full cursor-pointer px-2.5"
+            >
+              <ShieldCheck className="size-3.5 text-primary" />
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"

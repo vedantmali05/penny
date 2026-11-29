@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
 import { toast } from 'sonner';
 import { AccountRepository } from './db/AccountRepository';
 import { TransactionRepository } from './db/TransactionRepository';
@@ -21,6 +23,10 @@ import { TransactionEditModal, type TransactionPrefill } from './components/tran
 import { initSmsCapture, SmsIngestService } from './sms/SmsIngestService';
 import type { SmsCandidate } from './sms/smsTypes';
 import { ensureAuth, supabase } from './lib/supabase';
+import { AppLockScreen } from './components/security/AppLockScreen';
+import { SecuritySettingsDialog } from './components/security/SecuritySettingsDialog';
+import { loadSecurityConfig, type SecurityConfig } from './security/AppSecurity';
+import { AppLockPlugin } from './security/AppLockPlugin';
 
 import { SidebarProvider, SidebarInset } from './components/ui/sidebar';
 import { TooltipProvider } from './components/ui/tooltip';
@@ -40,6 +46,57 @@ export function App() {
 
   // Mobile Feed fullscreen mode state
   const [isExpensesFullscreen, setIsExpensesFullscreen] = useState(false);
+
+  // App Security & Lock state
+  const [securityConfig, setSecurityConfig] = useState<SecurityConfig>(() => loadSecurityConfig());
+  const [isLocked, setIsLocked] = useState<boolean>(() => loadSecurityConfig().lockEnabled);
+  const [isSecurityOpen, setIsSecurityOpen] = useState(false);
+  const backgroundedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      AppLockPlugin.setScreenPrivacy({ enabled: securityConfig.screenPrivacy });
+    }
+  }, [securityConfig.screenPrivacy]);
+
+  useEffect(() => {
+    const handleHidden = () => {
+      if (loadSecurityConfig().lockEnabled && backgroundedAtRef.current === null) {
+        backgroundedAtRef.current = Date.now();
+      }
+    };
+    const handleVisible = () => {
+      const cfg = loadSecurityConfig();
+      if (!cfg.lockEnabled) return;
+      const bgAt = backgroundedAtRef.current;
+      backgroundedAtRef.current = null;
+      if (bgAt !== null && Date.now() - bgAt >= cfg.autoLockSeconds * 1000) {
+        setSecurityConfig(cfg);
+        setIsLocked(true);
+      }
+    };
+
+    const onVisChange = () => {
+      if (document.visibilityState === 'hidden') handleHidden();
+      else if (document.visibilityState === 'visible') handleVisible();
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+
+    let capListener: { remove: () => Promise<void> } | null = null;
+    if (Capacitor.isNativePlatform()) {
+      CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) handleHidden();
+        else handleVisible();
+      }).then((h) => {
+        capListener = h;
+      });
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisChange);
+      capListener?.remove();
+    };
+  }, []);
 
   // Auto reset client IndexedDB database to zero
   useEffect(() => {
@@ -158,6 +215,18 @@ export function App() {
     else if (tab === 'inbox') navigate('/inbox');
   };
 
+  if (isLocked) {
+    return (
+      <>
+        <AppLockScreen
+          config={securityConfig}
+          onUnlock={() => setIsLocked(false)}
+        />
+        <Toaster />
+      </>
+    );
+  }
+
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={false}>
@@ -180,6 +249,7 @@ export function App() {
               syncStatus={pendingSyncCount > 0 ? 'PENDING' : 'SYNCED'}
               pendingCount={pendingSyncCount}
               isHidden={isExpensesFullscreen}
+              onOpenSecurity={() => setIsSecurityOpen(true)}
             />
 
             <main className="flex-1 w-full max-w-none px-4 md:px-6 py-6 pb-24 md:pb-6">
@@ -197,6 +267,7 @@ export function App() {
                       onEditAccount={handleEditAccount}
                       onAddTransaction={handleAddTransaction}
                       onEditTransaction={handleEditTransaction}
+                      onOpenSecurity={() => setIsSecurityOpen(true)}
                       isExpensesFullscreen={isExpensesFullscreen}
                       setIsExpensesFullscreen={setIsExpensesFullscreen}
                     />
@@ -233,6 +304,7 @@ export function App() {
                     <InboxTab
                       accounts={accounts}
                       onApproveCandidate={handleApproveCandidate}
+                      onOpenSecurity={() => setIsSecurityOpen(true)}
                     />
                   }
                 />
@@ -309,6 +381,14 @@ export function App() {
               toast.success('Transaction saved');
             }
           }}
+        />
+
+        {/* Security Settings Dialog */}
+        <SecuritySettingsDialog
+          isOpen={isSecurityOpen}
+          onClose={() => setIsSecurityOpen(false)}
+          onConfigChange={(cfg) => setSecurityConfig(cfg)}
+          onLockNow={() => setIsLocked(true)}
         />
 
         {/* Official Sonner Toast Provider */}

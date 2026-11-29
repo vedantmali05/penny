@@ -17,6 +17,7 @@ interface HomeTabProps {
   onEditAccount: (acc: Account) => void;
   onAddTransaction: () => void;
   onEditTransaction: (tx: Transaction) => void;
+  onOpenSecurity?: () => void;
   isExpensesFullscreen?: boolean;
   setIsExpensesFullscreen?: (val: boolean) => void;
 }
@@ -33,6 +34,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
   onEditAccount,
   onAddTransaction,
   onEditTransaction,
+  onOpenSecurity,
   isExpensesFullscreen = false,
   setIsExpensesFullscreen,
 }) => {
@@ -123,6 +125,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
             onManageClick={onManageAccounts}
             onAddAccountClick={onAddAccount}
             onEditAccountClick={onEditAccount}
+            onOpenSecurity={onOpenSecurity}
           />
         </section>
 
@@ -241,6 +244,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({
             onManageClick={onManageAccounts}
             onAddAccountClick={onAddAccount}
             onEditAccountClick={onEditAccount}
+            onOpenSecurity={onOpenSecurity}
           />
         </section>
 

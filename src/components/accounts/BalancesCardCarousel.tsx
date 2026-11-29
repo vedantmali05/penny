@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, ShieldCheck } from 'lucide-react';
 import { BalanceCard } from './BalanceCard';
 import { formatCurrency } from '../../lib/utils';
 import type { Account } from '../../types';
@@ -11,6 +11,7 @@ interface BalancesCardCarouselProps {
   onManageClick?: () => void;
   onAddAccountClick: () => void;
   onEditAccountClick?: (account: Account) => void;
+  onOpenSecurity?: () => void;
 }
 
 export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
@@ -19,6 +20,7 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
   isLoading = false,
   onAddAccountClick,
   onEditAccountClick,
+  onOpenSecurity,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -57,22 +59,34 @@ export const BalancesCardCarousel: React.FC<BalancesCardCarouselProps> = ({
           )}
         </div>
 
-        {/* Accounts count badge: hidden when no accounts exist, otherwise acts as a CTA to add balances with generous touch area */}
-        {!isLoading && accounts.length > 0 && (
-          <button
-            type="button"
-            onClick={onAddAccountClick}
-            aria-label="Add new balance"
-            className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition-all text-white font-medium text-xs cursor-pointer shadow-xs touch-manipulation group"
-          >
-            <span className="tabular-nums font-semibold">
-              {accounts.length} {accounts.length === 1 ? 'Account' : 'Accounts'}
-            </span>
-            <span className="size-5 rounded-full bg-white/25 group-hover:bg-white/35 flex items-center justify-center transition-colors">
-              <Plus className="size-3.5 stroke-[2.5]" />
-            </span>
-          </button>
-        )}
+        {/* Accounts count badge + Security button */}
+        <div className="flex items-center gap-2">
+          {onOpenSecurity && (
+            <button
+              type="button"
+              onClick={onOpenSecurity}
+              aria-label="App Security Settings"
+              className="md:hidden size-10 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition-all text-white flex items-center justify-center cursor-pointer shadow-xs touch-manipulation"
+            >
+              <ShieldCheck className="size-4.5" />
+            </button>
+          )}
+          {!isLoading && accounts.length > 0 && (
+            <button
+              type="button"
+              onClick={onAddAccountClick}
+              aria-label="Add new balance"
+              className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition-all text-white font-medium text-xs cursor-pointer shadow-xs touch-manipulation group"
+            >
+              <span className="tabular-nums font-semibold">
+                {accounts.length} {accounts.length === 1 ? 'Account' : 'Accounts'}
+              </span>
+              <span className="size-5 rounded-full bg-white/25 group-hover:bg-white/35 flex items-center justify-center transition-colors">
+                <Plus className="size-3.5 stroke-[2.5]" />
+              </span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* MOBILE VIEW (< 768px) */}

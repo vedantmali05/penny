@@ -1,6 +1,7 @@
 import React from 'react';
-import { CloudCheck, CloudUpload } from 'lucide-react';
+import { CloudCheck, CloudUpload, ShieldCheck } from 'lucide-react';
 import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
 import { SidebarTrigger } from '../ui/sidebar';
 import { cn } from '../../lib/utils';
 
@@ -11,6 +12,7 @@ interface TopHeaderProps {
   pendingCount?: number;
   className?: string;
   isHidden?: boolean;
+  onOpenSecurity?: () => void;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
@@ -18,6 +20,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   pendingCount = 0,
   className,
   isHidden = false,
+  onOpenSecurity,
 }) => {
   return (
     <header
@@ -37,7 +40,20 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </Badge>
       </div>
 
-      <div className="flex items-center" title="Automatic Cloud Sync Active">
+      <div className="flex items-center gap-2.5" title="Automatic Cloud Sync Active">
+        {onOpenSecurity && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onOpenSecurity}
+            aria-label="App Security Settings"
+            className="h-8 px-2.5 rounded-full text-xs text-muted-foreground hover:text-foreground gap-1.5 cursor-pointer"
+          >
+            <ShieldCheck className="size-4 text-primary" />
+            <span className="hidden lg:inline">Security</span>
+          </Button>
+        )}
         {syncStatus === 'SYNCED' && (
           <Badge variant="emerald" role="status" aria-label="Database Synced">
             <CloudCheck className="size-3.5" />
