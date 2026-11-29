@@ -8,7 +8,7 @@ export type DebtStatus = DueStatus;
 
 export type SyncOperation = 'INSERT' | 'UPDATE' | 'DELETE';
 export type SyncEntityTable = 'accounts' | 'transactions' | 'debts' | 'people';
-export type TabType = 'home' | 'due' | 'owe';
+export type TabType = 'home' | 'due' | 'owe' | 'inbox';
 
 export interface Account {
   id: string;

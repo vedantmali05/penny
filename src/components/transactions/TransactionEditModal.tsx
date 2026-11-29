@@ -34,12 +34,22 @@ const getAccountIcon = (type?: AccountPresetType) => {
   }
 };
 
+export interface TransactionPrefill {
+  amount: number;
+  label: string;
+  mutationType: MutationType;
+  accountId: string | null;
+  timestamp: number;
+  rawExpression?: string;
+}
+
 interface TransactionEditModalProps {
   isOpen: boolean;
   onClose: () => void;
   accounts: Account[];
   editingTransaction?: Transaction | null;
-  onSaved: (result: { type: 'saved' | 'updated' | 'deleted' }) => void;
+  prefill?: TransactionPrefill | null;
+  onSaved: (result: { type: 'saved' | 'updated' | 'deleted'; transaction?: Transaction }) => void;
 }
 
 export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
@@ -47,6 +57,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
   onClose,
   accounts,
   editingTransaction,
+  prefill,
   onSaved,
 }) => {
   const [rawInput, setRawInput] = useState('');
@@ -81,6 +92,16 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
             : `${editingTransaction.amount} ${editingTransaction.label}`;
           setRawInput(initialInput);
         }
+      } else if (prefill) {
+        setMutationType(prefill.mutationType);
+        setSplits(null);
+        const defaultId = accounts.find((a) => a.isDefault)?.id || accounts[0]?.id || null;
+        setSelectedAccountId(prefill.accountId || defaultId);
+        setTimestamp(prefill.timestamp);
+        const initialInput = prefill.rawExpression
+          ? `${prefill.rawExpression} ${prefill.label}`
+          : `${prefill.amount} ${prefill.label}`;
+        setRawInput(initialInput);
       } else {
         setMutationType('DEBIT');
         setSplits(null);
@@ -95,7 +116,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
       setShowRecordOnlyAlert(false);
       setShowRecordToDebitAlert(false);
     }
-  }, [editingTransaction, isOpen]);
+  }, [editingTransaction, prefill, isOpen]);
 
   useEffect(() => {
     if (parsedList.length > 0 && accounts.length > 0) {
@@ -124,6 +145,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
     if (parsedList.length === 0) return;
     setIsSubmitting(true);
     try {
+      let lastCreated: Transaction | undefined;
       if (editingTransaction) {
         const targetIds = editingTransaction.metadata?.originalIds || editingTransaction.id;
         const first = parsedList[0];
@@ -157,7 +179,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
               ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
               : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
 
-          await TransactionRepository.addTransaction({
+          lastCreated = await TransactionRepository.addTransaction({
             userId: getAuthUserId(),
             accountId: itemAccount,
             splits: splits && splits.length > 1 ? splits : undefined,
@@ -177,7 +199,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
               ? (matchAccount(item.accountTag, accounts)?.id || (mutationType === 'RECORD_ONLY' ? null : selectedAccountId))
               : (mutationType === 'RECORD_ONLY' ? null : selectedAccountId));
 
-          await TransactionRepository.addTransaction({
+          lastCreated = await TransactionRepository.addTransaction({
             userId: getAuthUserId(),
             accountId: itemAccount,
             splits: splits && splits.length > 1 ? splits : undefined,
@@ -191,7 +213,7 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
         }
       }
 
-      onSaved({ type: editingTransaction ? 'updated' : 'saved' });
+      onSaved({ type: editingTransaction ? 'updated' : 'saved', transaction: lastCreated });
       onClose();
     } catch (err) {
       console.error('Failed to save transaction:', err);

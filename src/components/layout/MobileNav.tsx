@@ -1,5 +1,5 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
-import { House, HeartHandshake } from 'lucide-react';
+import { House, HeartHandshake, Inbox } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import type { TabType } from '../../types';
 
@@ -7,18 +7,21 @@ interface MobileNavProps {
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
   unsettledDebtsCount?: number;
+  pendingCandidateCount?: number;
   isHidden?: boolean;
 }
 
 const navItems = [
   { id: 'home' as TabType, label: 'Home Feed', icon: House },
   { id: 'due' as TabType, label: 'Dues', icon: HeartHandshake },
+  { id: 'inbox' as TabType, label: 'Inbox', icon: Inbox },
 ];
 
 export function MobileNav({
   activeTab,
   onTabChange,
   unsettledDebtsCount = 0,
+  pendingCandidateCount = 0,
   isHidden = false,
 }: MobileNavProps) {
   return (
@@ -40,7 +43,7 @@ export function MobileNav({
         onValueChange={(val) => onTabChange(val as TabType)}
         className="w-full"
       >
-        <TabsPrimitive.List className="flex items-center justify-center gap-3 px-4 pt-2.5 pb-1 max-w-sm mx-auto bg-transparent border-0">
+        <TabsPrimitive.List className="flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-4 pt-2.5 pb-1 max-w-md mx-auto bg-transparent border-0">
           {navItems.map(({ id, label, icon: Icon }) => {
             const isActive = activeTab === id;
             return (
@@ -48,7 +51,7 @@ export function MobileNav({
                 key={id}
                 value={id}
                 className={cn(
-                  "relative flex-1 flex items-center justify-center gap-2.5 h-11 px-5 rounded-full transition-all duration-200 select-none cursor-pointer border-0 outline-none active:scale-95",
+                  "relative flex-1 flex items-center justify-center gap-1.5 sm:gap-2.5 h-11 px-3 sm:px-5 rounded-full transition-all duration-200 select-none cursor-pointer border-0 outline-none active:scale-95",
                   isActive
                     ? "bg-primary text-white shadow-sm font-semibold"
                     : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted font-medium"
@@ -71,6 +74,18 @@ export function MobileNav({
                     )}
                   >
                     {unsettledDebtsCount}
+                  </span>
+                )}
+                {id === 'inbox' && pendingCandidateCount > 0 && (
+                  <span
+                    className={cn(
+                      "ml-1 flex items-center justify-center min-w-4.5 h-4.5 px-1 rounded-full text-[10px] font-bold shadow-xs",
+                      isActive
+                        ? "bg-white text-primary"
+                        : "bg-amber-500 text-white"
+                    )}
+                  >
+                    {pendingCandidateCount}
                   </span>
                 )}
               </TabsPrimitive.Tab>

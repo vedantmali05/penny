@@ -18,6 +18,7 @@ import {
   Wallet,
   House,
   HeartHandshake,
+  Inbox,
   PlusCircle,
   Landmark,
   Banknote,
@@ -30,6 +31,7 @@ interface AppSidebarProps {
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
   unsettledDebtsCount?: number;
+  pendingCandidateCount?: number;
   accounts?: Account[];
   onAddTransaction?: () => void;
   onAddAccount?: () => void;
@@ -40,6 +42,7 @@ export function AppSidebar({
   activeTab,
   onTabChange,
   unsettledDebtsCount = 0,
+  pendingCandidateCount = 0,
   accounts = [],
   onAddTransaction,
   onAddAccount,
@@ -97,6 +100,22 @@ export function AppSidebar({
                   {unsettledDebtsCount > 0 && (
                     <SidebarMenuBadge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
                       {unsettledDebtsCount}
+                    </SidebarMenuBadge>
+                  )}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={activeTab === 'inbox'}
+                  tooltip="SMS Inbox"
+                  onClick={() => onTabChange('inbox')}
+                >
+                  <Inbox />
+                  <span>Inbox</span>
+                  {pendingCandidateCount > 0 && (
+                    <SidebarMenuBadge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
+                      {pendingCandidateCount}
                     </SidebarMenuBadge>
                   )}
                 </SidebarMenuButton>

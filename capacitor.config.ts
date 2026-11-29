@@ -12,9 +12,6 @@ const config: CapacitorConfig = {
       resize: 'body',
       resizeOnFullScreen: true,
     },
-    CapacitorUpdater: {
-      autoUpdate: 'atBackground',
-    },
   },
 };
 

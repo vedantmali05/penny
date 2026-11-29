@@ -13,10 +13,14 @@ import { MobileNav } from './components/layout/MobileNav';
 
 import { HomeTab } from './pages/HomeTab';
 import { DueTab } from './pages/DueTab';
+import { InboxTab } from './pages/InboxTab';
 import { ConflictResolutionPage } from './pages/ConflictResolutionPage';
 import { AccountManagementPage } from './pages/AccountManagementPage';
 
-import { TransactionEditModal } from './components/transactions/TransactionEditModal';
+import { TransactionEditModal, type TransactionPrefill } from './components/transactions/TransactionEditModal';
+import { initSmsCapture, SmsIngestService } from './sms/SmsIngestService';
+import type { SmsCandidate } from './sms/smsTypes';
+import { ensureAuth, supabase } from './lib/supabase';
 
 import { SidebarProvider, SidebarInset } from './components/ui/sidebar';
 import { TooltipProvider } from './components/ui/tooltip';
@@ -31,6 +35,8 @@ export function App() {
   // Transaction Edit Modal state
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [txPrefill, setTxPrefill] = useState<TransactionPrefill | null>(null);
+  const [approvingCandidateId, setApprovingCandidateId] = useState<string | null>(null);
 
   // Mobile Feed fullscreen mode state
   const [isExpensesFullscreen, setIsExpensesFullscreen] = useState(false);
@@ -48,6 +54,19 @@ export function App() {
         await db.conflictClusters.clear();
         localStorage.setItem('penny_data_reset_v2', 'true');
         window.location.reload();
+      }
+      const historyCleared = localStorage.getItem('penny_history_cleared_v3');
+      if (!historyCleared) {
+        await db.transactions.clear();
+        await db.conflictClusters.clear();
+        await db.syncQueue.where('tableName').equals('transactions').delete();
+        try {
+          const uid = await ensureAuth();
+          await supabase.from('transactions').delete().eq('user_id', uid);
+        } catch (err) {
+          console.warn('[Penny] Failed to clear remote transactions:', err);
+        }
+        localStorage.setItem('penny_history_cleared_v3', 'true');
       }
     }
     performFullReset();
@@ -67,10 +86,29 @@ export function App() {
   const transactions = useLiveQuery(() => TransactionRepository.getTransactions()) || [];
   const debts = useLiveQuery(() => DueRepository.getUnsettledDebts()) || [];
   const pendingSyncCount = useLiveQuery(() => db.syncQueue.count()) ?? 0;
+  const pendingCandidateCount =
+    useLiveQuery(() => db.smsCandidates.where('state').anyOf(['READY', 'PENDING', 'REVERSED']).count()) ?? 0;
+
+  useEffect(() => {
+    if (accounts.length > 0) {
+      initSmsCapture(accounts);
+    }
+  }, [accounts.length]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      if (accounts.length > 0) {
+        SmsIngestService.drain(accounts);
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [accounts]);
 
   // Determine active tab from path
   const getActiveTabFromPath = (path: string): TabType => {
     if (path.startsWith('/due') || path.startsWith('/owe')) return 'due';
+    if (path.startsWith('/inbox')) return 'inbox';
     return 'home';
   };
 
@@ -88,18 +126,36 @@ export function App() {
 
   const handleEditTransaction = (tx: Transaction) => {
     if (tx.mutationType === 'TRANSFER' || tx.mutationType === 'CREDIT') return;
+    setTxPrefill(null);
+    setApprovingCandidateId(null);
     setEditingTx(tx);
     setIsTxModalOpen(true);
   };
 
   const handleAddTransaction = () => {
     setEditingTx(null);
+    setTxPrefill(null);
+    setApprovingCandidateId(null);
+    setIsTxModalOpen(true);
+  };
+
+  const handleApproveCandidate = (candidate: SmsCandidate) => {
+    setEditingTx(null);
+    setApprovingCandidateId(candidate.id);
+    setTxPrefill({
+      amount: candidate.amount,
+      label: candidate.counterparty || (candidate.direction === 'CREDIT' ? 'UPI Credit' : 'UPI Payment'),
+      mutationType: candidate.direction === 'CREDIT' ? 'CREDIT' : 'DEBIT',
+      accountId: candidate.accountId ?? null,
+      timestamp: candidate.occurredAt,
+    });
     setIsTxModalOpen(true);
   };
 
   const handleTabChange = (tab: TabType) => {
     if (tab === 'home') navigate('/');
     else if (tab === 'due' || tab === 'owe') navigate('/due');
+    else if (tab === 'inbox') navigate('/inbox');
   };
 
   return (
@@ -111,6 +167,7 @@ export function App() {
             activeTab={activeTab}
             onTabChange={handleTabChange}
             unsettledDebtsCount={debts.length}
+            pendingCandidateCount={pendingCandidateCount}
             accounts={accounts}
             onAddTransaction={handleAddTransaction}
             onAddAccount={handleAddAccount}
@@ -171,6 +228,16 @@ export function App() {
                 />
 
                 <Route
+                  path="/inbox"
+                  element={
+                    <InboxTab
+                      accounts={accounts}
+                      onApproveCandidate={handleApproveCandidate}
+                    />
+                  }
+                />
+
+                <Route
                   path="/sync"
                   element={
                     <ConflictResolutionPage
@@ -207,6 +274,7 @@ export function App() {
               activeTab={activeTab}
               onTabChange={handleTabChange}
               unsettledDebtsCount={debts.length}
+              pendingCandidateCount={pendingCandidateCount}
               isHidden={isExpensesFullscreen}
             />
           </SidebarInset>
@@ -215,10 +283,24 @@ export function App() {
         {/* Transaction Edit Modal */}
         <TransactionEditModal
           isOpen={isTxModalOpen}
-          onClose={() => setIsTxModalOpen(false)}
+          onClose={() => {
+            setIsTxModalOpen(false);
+            setTxPrefill(null);
+            setApprovingCandidateId(null);
+          }}
           accounts={accounts}
           editingTransaction={editingTx}
-          onSaved={(result) => {
+          prefill={txPrefill}
+          onSaved={async (result) => {
+            if (result.type === 'saved' && approvingCandidateId) {
+              await db.smsCandidates.update(approvingCandidateId, {
+                state: 'APPROVED',
+                transactionId: result.transaction?.id,
+                updatedAt: Date.now(),
+              });
+              setApprovingCandidateId(null);
+              setTxPrefill(null);
+            }
             if (result.type === 'deleted') {
               toast.error('Transaction deleted');
             } else if (result.type === 'updated') {
