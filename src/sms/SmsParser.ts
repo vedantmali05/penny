@@ -119,7 +119,9 @@ function matchBankProfile(sender: string, normalizedBody: string): BankProfile |
 }
 
 function extractRefId(normalizedBody: string): string | undefined {
-  const match = normalizedBody.match(/(?:RRN|UTR|Ref(?:\s*No)?)\s*:?\s*(\d{8,20})/i);
+  const match =
+    normalizedBody.match(/(?:RRN|UTR|Ref(?:\s*No)?)\s*:?\s*(\d{8,20})/i) ||
+    normalizedBody.match(/\(UPI\s+(\d{8,20})\)/i);
   return match?.[1];
 }
 

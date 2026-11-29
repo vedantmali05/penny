@@ -175,4 +175,21 @@ describe('SmsCorrelator — Rules R1–R5 & Account Mapping', () => {
     expect(attention?.flags).toContain('needs_attention');
     expect(attention?.transactionId).toBe('tx-123');
   });
+
+  it('matches HDFC *6661 and XX6661 to the same mapped account', async () => {
+    await saveAccountMapping('hdfc', '6661', 'acc-hdfc');
+
+    const credit = parseSmsMessage({
+      id: 'm1',
+      sender: 'HDFCBK',
+      body: 'Credit Alert! Rs.100.00 credited to HDFC Bank A/c XX6661 on 28-11-26 from VPA *05-1@okicici (UPI 669874816046)',
+      timestamp: 1732790000000,
+    });
+    await correlateAndPersistEvent(credit, mockAccounts);
+
+    const candidates = await db.smsCandidates.toArray();
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0].accountId).toBe('acc-hdfc');
+    expect(candidates[0].direction).toBe('CREDIT');
+  });
 });

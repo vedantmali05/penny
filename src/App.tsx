@@ -52,6 +52,12 @@ export function App() {
   const [isLocked, setIsLocked] = useState<boolean>(() => loadSecurityConfig().lockEnabled);
   const [isSecurityOpen, setIsSecurityOpen] = useState(false);
   const backgroundedAtRef = useRef<number | null>(null);
+  const isLockedRef = useRef<boolean>(isLocked);
+  const justUnlockedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    isLockedRef.current = isLocked;
+  }, [isLocked]);
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
@@ -61,11 +67,18 @@ export function App() {
 
   useEffect(() => {
     const handleHidden = () => {
+      if (isLockedRef.current) return;
+      if (Date.now() - justUnlockedAtRef.current < 1500) return;
       if (loadSecurityConfig().lockEnabled && backgroundedAtRef.current === null) {
         backgroundedAtRef.current = Date.now();
       }
     };
     const handleVisible = () => {
+      if (isLockedRef.current) return;
+      if (Date.now() - justUnlockedAtRef.current < 1500) {
+        backgroundedAtRef.current = null;
+        return;
+      }
       const cfg = loadSecurityConfig();
       if (!cfg.lockEnabled) return;
       const bgAt = backgroundedAtRef.current;
@@ -220,7 +233,11 @@ export function App() {
       <>
         <AppLockScreen
           config={securityConfig}
-          onUnlock={() => setIsLocked(false)}
+          onUnlock={() => {
+            backgroundedAtRef.current = null;
+            justUnlockedAtRef.current = Date.now();
+            setIsLocked(false);
+          }}
         />
         <Toaster />
       </>

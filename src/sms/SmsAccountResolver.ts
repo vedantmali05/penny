@@ -5,7 +5,8 @@ import type { SmsAccountMap, SmsEvent } from './smsTypes';
 
 function normalizeSuffix(suffix?: string): string | undefined {
   if (!suffix) return undefined;
-  return suffix.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  const cleaned = suffix.replace(/[^A-Z0-9]/gi, '').replace(/^X+/i, '').toUpperCase();
+  return cleaned || undefined;
 }
 
 export async function resolveAccountId(

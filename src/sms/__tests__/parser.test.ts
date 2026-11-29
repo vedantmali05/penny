@@ -137,6 +137,23 @@ Call 18002586161/SMS BLOCK UPI to 7308080808`,
     expect(res.refId).toBe('133445263909');
   });
 
+  it('10. parses HDFC Credit Alert SMS with XX6661 and VPA', () => {
+    const res = parseSmsMessage({
+      id: '10b',
+      sender: 'HDFCBK',
+      timestamp: 1732790000000,
+      body: 'Credit Alert! Rs.100.00 credited to HDFC Bank A/c XX6661 on 28-11-26 from VPA *05-1@okicici (UPI 669874816046)',
+    });
+    expect(res.bankId).toBe('hdfc');
+    expect(res.templateId).toBe('hdfc-credit-alert');
+    expect(res.eventType).toBe('CREDIT_CONFIRMED');
+    expect(res.direction).toBe('CREDIT');
+    expect(res.amount).toBe(100);
+    expect(res.accountSuffix).toBe('XX6661');
+    expect(res.counterparty).toBe('*05-1@okicici');
+    expect(res.refId).toBe('669874816046');
+  });
+
   it('classifies failed/declined SMS as FAILED before debit matching', () => {
     const res = parseSmsMessage({
       id: '10',

@@ -17,10 +17,13 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
   const biometricPromptedRef = useRef(false);
+  const isAuthenticatingRef = useRef(false);
 
   const hasPin = Boolean(config.pinHash && config.pinSalt);
 
   const triggerBiometric = async () => {
+    if (isAuthenticatingRef.current) return;
+    isAuthenticatingRef.current = true;
     try {
       const { authenticated } = await AppLockPlugin.authenticateDevice({
         title: 'Unlock Penny',
@@ -31,6 +34,8 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
       }
     } catch {
       // User cancelled or device auth unavailable; allow PIN fallback
+    } finally {
+      isAuthenticatingRef.current = false;
     }
   };
 

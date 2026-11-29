@@ -66,6 +66,12 @@ export const BANK_PROFILES: BankProfile[] = [
         regex: /Sent\s+(?:Rs\.?|INR|₹)\s*(?<amount>[\d,]+(?:\.\d{1,2})?)\s+From\s+HDFC\s+Bank\s+A\/C\s+\*(?<suffix>\d+)\s+To\s+(?<counterparty>.+?)\s+On\s+(?<date>[\d\/\-]+)\s+Ref\s+(?<refId>\d+)/i,
       },
       {
+        id: 'hdfc-credit-alert',
+        eventType: 'CREDIT_CONFIRMED',
+        direction: 'CREDIT',
+        regex: /Credit\s+Alert!\s*(?:Rs\.?|INR|₹)\s*(?<amount>[\d,]+(?:\.\d{1,2})?)\s+credited\s+to\s+HDFC\s+Bank\s+A\/c\s+(?<suffix>[A-Z0-9*]+)\s+on\s+(?<date>[\d\/\-]+)\s+from\s+(?:VPA\s+)?(?<counterparty>.+?)\s*\(UPI\s+(?<refId>\d+)\)/i,
+      },
+      {
         id: 'hdfc-upi-credit',
         eventType: 'CREDIT_CONFIRMED',
         direction: 'CREDIT',
