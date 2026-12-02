@@ -78,11 +78,16 @@ export async function initSmsCapture(accounts: Account[]): Promise<void> {
 
   try {
     await purgeExpiredSmsData();
-    const { granted } = await SmsCapturePlugin.checkPermission();
-    if (!granted) return;
+    const smsPerm = await SmsCapturePlugin.checkPermission();
+    const notifPerm = await SmsCapturePlugin.checkNotificationPermission();
 
-    await SmsCapturePlugin.setAllowlist({ senders: DEFAULT_ALLOWLIST_SENDERS });
-    await SmsIngestService.drain(accounts);
+    if (smsPerm.granted) {
+      await SmsCapturePlugin.setAllowlist({ senders: DEFAULT_ALLOWLIST_SENDERS });
+    }
+
+    if (smsPerm.granted || notifPerm.granted) {
+      await SmsIngestService.drain(accounts);
+    }
 
     if (!listenerInitialized) {
       listenerInitialized = true;

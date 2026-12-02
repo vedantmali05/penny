@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, HeartHandshake, CheckCircle2, Tag, Check } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Check, CheckCircle2, Landmark } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import type { Due, Person } from '../../types';
@@ -26,6 +26,12 @@ export const DueItem: React.FC<DueItemProps> = ({
 }) => {
   const isReceive = debt.direction === 'OWED_BY_CONTACT';
   const isSettled = debt.status === 'SETTLED';
+  const contactName = debt.personName || person?.name || 'Someone';
+  const initial = contactName.trim().charAt(0).toUpperCase() || '?';
+  const displayAmount =
+    debt.remainingAmount > 0 && debt.remainingAmount < debt.amount
+      ? debt.remainingAmount
+      : debt.amount;
 
   return (
     <div
@@ -34,87 +40,88 @@ export const DueItem: React.FC<DueItemProps> = ({
           onEdit(debt);
         }
       }}
-      className={`group flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-muted/60 hover:bg-muted/90 border border-border/40 transition-all ${isSettled ? 'opacity-65 cursor-default' : 'cursor-pointer'
-        }`}
+      className={`group flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-muted/60 hover:bg-muted/90 border border-border/40 transition-all ${
+        isSettled ? 'opacity-60 cursor-default' : 'cursor-pointer active:scale-[0.99]'
+      }`}
     >
-      {/* Left side: Icon + Title & Metadata */}
-      <div className="flex items-center gap-3 min-w-0 text-left">
-        <div
-          className={`flex size-9 items-center justify-center rounded-xl border shrink-0 ${isSettled
-              ? 'bg-muted/40 border-border/40 text-muted-foreground/60'
-              : 'bg-muted/70 border-border/60 text-foreground/80'
+      {/* Left: Contact Avatar with directional corner badge + Label & Contact */}
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="relative shrink-0">
+          <div
+            className={`size-10 rounded-full flex items-center justify-center font-bold text-sm border ${
+              isSettled
+                ? 'bg-muted text-muted-foreground border-border/40'
+                : isReceive
+                  ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                  : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25'
             }`}
-        >
-          <HeartHandshake className="size-4" />
+          >
+            {initial}
+          </div>
+          {!isSettled && (
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 size-4.5 rounded-full flex items-center justify-center border-2 border-card ${
+                isReceive
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-rose-500 text-white'
+              }`}
+              aria-hidden="true"
+            >
+              {isReceive ? (
+                <ArrowDownLeft className="size-2.5 stroke-[2.5]" />
+              ) : (
+                <ArrowUpRight className="size-2.5 stroke-[2.5]" />
+              )}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col min-w-0">
-          <h4
-            className={`font-semibold text-sm truncate leading-none ${isSettled ? 'line-through text-muted-foreground' : 'text-foreground'
-              }`}
+          <h3
+            className={`font-semibold text-sm truncate leading-snug ${
+              isSettled ? 'line-through text-muted-foreground' : 'text-foreground'
+            }`}
           >
             {debt.label}
-          </h4>
+          </h3>
 
-          <div className="flex items-center flex-wrap gap-1.5 mt-1.5 text-xs text-muted-foreground">
-            <span className="text-[11px] font-medium">{formatDate(debt.clientUpdatedAt)}</span>
-            <span>·</span>
-            <span className="text-xs text-muted-foreground font-medium">You</span>
-            <Badge
-              variant="outline"
-              className={
-                isReceive
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] py-0 px-1.5 font-semibold gap-0.5'
-                  : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400 text-[10px] py-0 px-1.5 font-semibold gap-0.5'
-              }
-            >
-              {isReceive ? (
-                <>
-                  <ArrowLeft className="size-2.5" /> Receive
-                </>
-              ) : (
-                <>
-                  <ArrowRight className="size-2.5" /> Pay
-                </>
-              )}
-            </Badge>
-            <span className="font-semibold text-xs text-foreground truncate max-w-[120px]">
-              {debt.personName || person?.name || 'Contact'}
+          <div className="flex items-center flex-wrap gap-1.5 mt-0.5 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground/80 truncate max-w-[130px]">
+              {contactName}
             </span>
+            <span aria-hidden="true">&middot;</span>
+            <span className="text-[11px]">{formatDate(debt.clientUpdatedAt)}</span>
+
+            {debt.balanceDeductible && accountName && (
+              <Badge variant="pink" className="text-[10px] gap-1 px-1.5 py-0 font-medium">
+                <Landmark className="size-2.5 shrink-0" />
+                <span>{cleanAccountName(accountName)}</span>
+              </Badge>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Right side: Amount & @ Badge FIRST, then Check Settle Button AFTER the value with space before */}
-      <div className="flex items-center gap-3 sm:gap-4 shrink-0 ml-4">
-        <div className="flex flex-col items-end shrink-0 min-w-[70px]">
+      {/* Right: Amount + Thumb-friendly Settle Button */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-col items-end">
           <p
-            className={`font-semibold text-sm sm:text-base tabular-nums text-right ${isSettled
+            className={`font-bold text-sm sm:text-base tabular-nums ${
+              isSettled
                 ? 'line-through text-muted-foreground'
                 : isReceive
                   ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-foreground'
-              }`}
+                  : 'text-rose-600 dark:text-rose-400'
+            }`}
           >
-            {formatCurrency(debt.remainingAmount > 0 && debt.remainingAmount < debt.amount ? debt.remainingAmount : debt.amount)}
+            {isSettled ? '' : isReceive ? '+' : '-'}
+            {formatCurrency(displayAmount)}
           </p>
 
           {debt.remainingAmount > 0 && debt.remainingAmount < debt.amount && !isSettled && (
-            <span className="text-[10px] text-muted-foreground/80 font-medium tabular-nums">
+            <span className="text-[10px] text-muted-foreground font-medium tabular-nums">
               of {formatCurrency(debt.amount)}
             </span>
-          )}
-
-          {debt.balanceDeductible && accountName ? (
-            <Badge variant="outline" className="text-[10px] gap-1 px-1.5 py-0 mt-0.5 font-medium">
-              <Tag className="size-2.5 text-muted-foreground" />
-              <span>{cleanAccountName(accountName)}</span>
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="text-[10px] gap-1 px-1.5 py-0 mt-0.5 text-muted-foreground font-medium">
-              <Tag className="size-2.5 text-muted-foreground" />
-              <span>@No deduction</span>
-            </Badge>
           )}
         </div>
 
@@ -125,17 +132,17 @@ export const DueItem: React.FC<DueItemProps> = ({
               e.stopPropagation();
               onInitiateSettlement(debt);
             }}
-            className="size-7.5 rounded-full border border-border/60 bg-muted/30 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-all cursor-pointer shrink-0"
-            title="Settle Due"
+            aria-label={`Settle ${debt.label}`}
+            className="size-10 rounded-full border border-border/60 bg-card hover:bg-emerald-500/15 hover:border-emerald-500/40 hover:text-emerald-600 dark:hover:text-emerald-400 text-muted-foreground flex items-center justify-center transition-all active:scale-90 cursor-pointer shrink-0 shadow-2xs"
           >
-            <Check className="size-3.5" />
+            <Check className="size-4 stroke-[2.2]" />
           </button>
         ) : (
           <div
-            className="size-7.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"
-            title="Settled"
+            className="size-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"
+            aria-label="Settled"
           >
-            <CheckCircle2 className="size-3.5" />
+            <CheckCircle2 className="size-4" />
           </div>
         )}
       </div>

@@ -1,9 +1,12 @@
 package com.penny.app.plugins.sms;
 
 import android.Manifest;
+import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.provider.Settings;
 import android.provider.Telephony;
+import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -86,6 +89,7 @@ public class SmsCapturePlugin extends Plugin {
 
     @PluginMethod
     public void getPending(PluginCall call) {
+        BankNotificationListener.scanActiveIfConnected();
         int limit = call.getInt("limit", 50);
         List<JSONObject> pending = SmsQueue.getPending(getContext(), limit);
         JSArray arr = new JSArray();
@@ -167,5 +171,36 @@ public class SmsCapturePlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("messages", arr);
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void checkNotificationPermission(PluginCall call) {
+        boolean granted = NotificationManagerCompat.getEnabledListenerPackages(getContext())
+            .contains(getContext().getPackageName());
+        JSObject ret = new JSObject();
+        ret.put("granted", granted);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void requestNotificationPermission(PluginCall call) {
+        Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(intent);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void isSmsEnabled(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("enabled", SmsQueue.isSmsEnabled(getContext()));
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void setSmsEnabled(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        SmsQueue.setSmsEnabled(getContext(), enabled);
+        call.resolve();
     }
 }

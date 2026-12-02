@@ -20,6 +20,9 @@ public class SmsReceiver extends BroadcastReceiver {
         if (intent == null || !Telephony.Sms.Intents.SMS_RECEIVED_ACTION.equals(intent.getAction())) {
             return;
         }
+        if (!SmsQueue.isSmsEnabled(context)) {
+            return;
+        }
 
         final PendingResult pendingResult = goAsync();
         final Context appContext = context.getApplicationContext();

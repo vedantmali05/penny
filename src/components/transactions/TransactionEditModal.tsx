@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Check, Calculator, Trash2, AlertCircle, ArrowLeftRight, Banknote, Landmark, Wallet, PiggyBank, X } from 'lucide-react';
+import { Check, Trash2, AlertCircle, ArrowLeftRight, Banknote, Landmark, Wallet, PiggyBank, X, Ban } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -12,12 +12,11 @@ import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { parseMultiExpression } from '../../parser/evaluator';
 import { matchAccount } from '../../parser/intentMapper';
-import { AccountCombobox } from '../accounts/AccountCombobox';
 import { DatePicker } from '../ui/date-picker';
 import { TransactionRepository } from '../../db/TransactionRepository';
 import { getAuthUserId } from '../../lib/supabase';
 import type { Account, AccountPresetType, Transaction, MutationType, SplitLeg } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency } from '../../lib/utils';
 import { SplitDistributionSheet } from './SplitDistributionSheet';
 
 const getAccountIcon = (type?: AccountPresetType) => {
@@ -278,107 +277,105 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-            <DialogBody>
-              <div className="space-y-1.5">
-                <Label htmlFor="tx-input" className="text-xs font-semibold">Expression</Label>
-                <div>
-                  <textarea
-                    id="tx-input"
-                    required
-                    autoFocus
-                    rows={Math.min(4, Math.max(1, rawInput.split('\n').length))}
-                    placeholder="e.g. 20*3 + 15 Chai @Cash, 100 Coffee"
-                    value={rawInput}
-                    onChange={(e) => setRawInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSubmit(e);
-                      }
-                    }}
-                    className="relative z-10 w-full min-h-[44px] py-2.5 px-3.5 rounded-xl border border-border bg-background text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 resize-none font-medium transition-all"
-                  />
+            <DialogBody className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="tx-input" className="text-xs font-semibold text-foreground/85">Amount &amp; Reason</Label>
+                <textarea
+                  id="tx-input"
+                  required
+                  autoFocus
+                  rows={Math.min(4, Math.max(1, rawInput.split('\n').length))}
+                  placeholder="e.g. 20*3 + 15 Chai, 100 Coffee"
+                  value={rawInput}
+                  onChange={(e) => setRawInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSubmit(e);
+                    }
+                  }}
+                  className="w-full min-h-[48px] py-3 px-4 rounded-2xl border border-border/70 bg-muted/35 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-card resize-none font-medium transition-all"
+                />
 
-                  {parsedList.length === 1 && (
-                    <div className="relative z-0 -mt-2.5 pt-4.5 pb-2.5 px-3.5 rounded-b-xl bg-card border border-border/80 border-t-0 text-xs font-medium text-foreground shadow-2xs flex items-center gap-2 transition-all animate-in fade-in-50 slide-in-from-top-2 duration-200">
-                      <Calculator className="size-3.5 text-primary shrink-0" />
-                      <span>Evaluated:</span>
-                      <span className="font-bold text-sm tabular-nums text-primary">
+                {parsedList.length === 1 && (
+                  <div className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-muted/35 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-bold text-sm tabular-nums text-primary shrink-0">
                         {formatCurrency(parsedList[0].amount)}
                       </span>
-                      {parsedList[0].hasValidLabel ? (
-                        <span className="text-muted-foreground ml-auto truncate max-w-[160px]">
-                          Label: "{parsedList[0].label}"
-                        </span>
-                      ) : (
-                        <span className="text-destructive font-semibold ml-auto flex items-center gap-1">
-                          <AlertCircle className="size-3.5 shrink-0" />
-                          <span>Label required</span>
+                      {parsedList[0].rawExpression && (
+                        <span className="px-2 py-0.5 rounded-lg bg-card font-mono text-[11px] text-muted-foreground tabular-nums truncate">
+                          {parsedList[0].rawExpression}
                         </span>
                       )}
                     </div>
-                  )}
+                    {parsedList[0].hasValidLabel ? (
+                      <span className="font-semibold text-foreground truncate max-w-[160px]">
+                        {parsedList[0].label}
+                      </span>
+                    ) : (
+                      <span className="text-destructive font-semibold flex items-center gap-1 shrink-0">
+                        <AlertCircle className="size-3.5 shrink-0" />
+                        <span>Add reason</span>
+                      </span>
+                    )}
+                  </div>
+                )}
 
-                  {parsedList.length > 1 && (
-                    <div className="relative z-0 -mt-2.5 pt-4.5 pb-3 px-3.5 rounded-b-xl bg-card border border-border/80 border-t-0 text-xs font-medium text-foreground shadow-2xs space-y-2 transition-all animate-in fade-in-50 slide-in-from-top-2 duration-200">
-                      <div className="flex items-center justify-between border-b border-border/40 pb-2">
-                        <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                          <Calculator className="size-3.5 text-primary shrink-0" />
-                          <span>Evaluated ({parsedList.length} records):</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span className="text-muted-foreground text-[11px]">Total:</span>
-                          <span className="font-bold text-sm tabular-nums text-primary">
-                            {formatCurrency(totalAmount)}
-                          </span>
-                        </div>
-                      </div>
+                {parsedList.length > 1 && (
+                  <div className="p-3.5 rounded-2xl bg-muted/35 text-xs space-y-2.5">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="font-semibold text-muted-foreground">
+                        {parsedList.length} items
+                      </span>
+                      <span className="font-bold text-sm tabular-nums text-primary">
+                        {formatCurrency(totalAmount)}
+                      </span>
+                    </div>
 
-                      <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                        {parsedList.map((item, idx) => (
-                          <div key={idx} className="flex items-center gap-2 py-1 px-2.5 rounded-lg bg-muted/40 text-xs">
-                            <span className="text-[10px] font-bold text-muted-foreground/70 w-4 shrink-0">
-                              #{idx + 1}
-                            </span>
+                    <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                      {parsedList.map((item, idx) => (
+                        <div key={idx} className="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-card text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
                             <span className="font-bold tabular-nums text-primary shrink-0">
                               {formatCurrency(item.amount)}
                             </span>
                             {item.rawExpression && (
-                              <span className="text-[11px] text-muted-foreground font-mono shrink-0">
-                                ({item.rawExpression})
+                              <span className="text-[11px] text-muted-foreground font-mono truncate">
+                                {item.rawExpression}
                               </span>
                             )}
                             {item.accountTag && (
-                              <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium shrink-0">
+                              <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-semibold shrink-0">
                                 {item.accountTag}
                               </span>
                             )}
-                            {item.hasValidLabel ? (
-                              <span className="text-muted-foreground ml-auto truncate max-w-[140px]">
-                                "{item.label}"
-                              </span>
-                            ) : (
-                              <span className="text-destructive font-semibold ml-auto flex items-center gap-1 text-[11px]">
-                                <AlertCircle className="size-3 shrink-0" />
-                                <span>Label required</span>
-                              </span>
-                            )}
                           </div>
-                        ))}
-                      </div>
+                          {item.hasValidLabel ? (
+                            <span className="font-semibold text-foreground truncate max-w-[140px]">
+                              {item.label}
+                            </span>
+                          ) : (
+                            <span className="text-destructive font-semibold flex items-center gap-1 text-[11px] shrink-0">
+                              <AlertCircle className="size-3 shrink-0" />
+                              <span>Add reason</span>
+                            </span>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2.5">
                 <div className="flex justify-between items-center">
-                  <Label className="text-xs font-semibold">Target Balance</Label>
+                  <Label className="text-xs font-semibold text-foreground/85">Account</Label>
                   {!splits && mutationType !== 'RECORD_ONLY' && (
                     <button
                       type="button"
                       onClick={() => setIsSplitSheetOpen(true)}
-                      className="flex items-center gap-1.5 text-xs font-medium text-primary border border-primary/25 bg-primary/5 hover:bg-primary/10 rounded-full px-2.5 py-0.5 transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 rounded-full px-3 py-1 transition-colors cursor-pointer"
                     >
                       <ArrowLeftRight className="size-3" />
                       Split
@@ -387,11 +384,11 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                 </div>
 
                 {splits && splits.length > 1 ? (
-                  <div className="rounded-xl border border-border bg-card p-3 space-y-2.5">
+                  <div className="rounded-2xl border border-border/70 bg-card p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                         <ArrowLeftRight className="size-3.5 text-primary shrink-0" />
-                        <span>Split · {splits.length} accounts</span>
+                        <span>Split &middot; {splits.length} accounts</span>
                       </div>
                       <div className="flex items-center gap-2 text-xs">
                         <button
@@ -411,11 +408,11 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                         </button>
                       </div>
                     </div>
-                    <div className="space-y-1.5 pt-0.5 border-t border-border/50">
+                    <div className="space-y-1.5 pt-1 border-t border-border/50">
                       {splits.map((s, idx) => {
                         const acc = accounts.find((a) => a.id === s.accountId);
                         return (
-                          <div key={idx} className="flex items-center justify-between text-xs">
+                          <div key={idx} className="flex items-center justify-between text-xs py-0.5">
                             <div className="flex items-center gap-2 min-w-0">
                               {getAccountIcon(acc?.type)}
                               <span className="font-medium text-foreground truncate">{acc?.name || 'Account'}</span>
@@ -427,25 +424,76 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className={isInsufficientBalance ? "ring-1 ring-amber-400/60 rounded-xl p-0.5" : ""}>
-                    <AccountCombobox
-                      accounts={accounts}
-                      selectedAccountId={mutationType === 'RECORD_ONLY' ? 'none' : selectedAccountId}
-                      onSelectAccount={(id) => {
-                        if (!id || id === 'none') {
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-3 w-full">
+                      {accounts.map((acc) => {
+                        const isSelected = mutationType !== 'RECORD_ONLY' && selectedAccountId === acc.id;
+                        return (
+                          <button
+                            key={acc.id}
+                            type="button"
+                            onClick={() => {
+                              setMutationType('DEBIT');
+                              setSelectedAccountId(acc.id);
+                            }}
+                            className={cn(
+                              'flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-[0.98]',
+                              isSelected
+                                ? 'bg-primary/8 border-primary ring-2 ring-primary/25 shadow-sm'
+                                : 'bg-card border-border/70 hover:bg-muted/40'
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'size-9 rounded-xl flex items-center justify-center shrink-0',
+                                isSelected ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                              )}
+                            >
+                              {getAccountIcon(acc.type)}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-semibold text-foreground truncate leading-tight">
+                                {acc.name.replace(/\s+Bank$/i, '').trim()}
+                              </p>
+                              <p className={cn('text-xs font-bold tabular-nums leading-tight mt-1', isSelected ? 'text-primary' : 'text-muted-foreground')}>
+                                {formatCurrency(acc.currentBalance)}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() => {
                           setMutationType('RECORD_ONLY');
                           setSelectedAccountId(null);
-                        } else {
-                          setMutationType('DEBIT');
-                          setSelectedAccountId(id);
-                        }
-                      }}
-                      allowNoneOption
-                      noneOptionLabel="Record Only"
-                    />
+                        }}
+                        className={cn(
+                          'flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-[0.98]',
+                          mutationType === 'RECORD_ONLY'
+                            ? 'bg-primary/8 border-primary ring-2 ring-primary/25 shadow-sm'
+                            : 'bg-card border-border/70 hover:bg-muted/40'
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'size-9 rounded-xl flex items-center justify-center shrink-0',
+                            mutationType === 'RECORD_ONLY' ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                          )}
+                        >
+                          <Ban className="size-4 shrink-0" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-foreground truncate leading-tight">Record Only</p>
+                          <p className="text-xs font-medium text-muted-foreground truncate leading-tight mt-1">No change</p>
+                        </div>
+                      </button>
+                    </div>
+
                     {isInsufficientBalance && (
-                      <div className="mt-1.5 text-xs text-amber-600 dark:text-amber-400 px-1 font-medium">
-                        <span>Balance is {formatCurrency(selectedAccountObj?.currentBalance ?? 0)} — split to continue.</span>
+                      <div className="text-xs text-amber-600 dark:text-amber-400 px-1 font-medium">
+                        <span>Balance is {formatCurrency(selectedAccountObj?.currentBalance ?? 0)} &mdash; split to continue.</span>
                       </div>
                     )}
                   </div>
@@ -458,29 +506,35 @@ export const TransactionEditModal: React.FC<TransactionEditModalProps> = ({
               />
             </DialogBody>
 
-            {/* Sticky Dialog Footer with Bottom-Left Delete Transaction Button */}
-            <DialogFooter className="flex items-center justify-between sm:justify-between">
-              {editingTransaction ? (
-                <button
+            {/* Sticky Dialog Footer with well-spaced CTAs */}
+            <DialogFooter className="flex items-center gap-3 w-full">
+              {editingTransaction && (
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => setShowDeleteAlert(true)}
-                  className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1.5 font-medium transition-colors cursor-pointer px-2 py-1.5 rounded-lg hover:bg-destructive/10"
+                  aria-label="Delete Transaction"
+                  className="h-11 px-3 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl shrink-0 cursor-pointer"
                 >
                   <Trash2 className="size-4" />
-                  <span>Delete Transaction</span>
-                </button>
-              ) : (
-                <div />
+                </Button>
               )}
-              <div className="flex items-center gap-2.5">
-                <Button type="button" variant="outline" onClick={onClose}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isSubmitting || !isFormValid} className="gap-2">
-                  <Check className="size-4" />
-                  <span>{editingTransaction ? 'Update Expense' : 'Save Expense'}</span>
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                className="flex-1 sm:flex-none h-11 px-5 rounded-xl font-semibold cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmitting || !isFormValid}
+                className="flex-[2] sm:flex-none h-11 px-6 rounded-xl gap-2 font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Check className="size-4" />
+                <span>{editingTransaction ? 'Update Expense' : 'Save Expense'}</span>
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

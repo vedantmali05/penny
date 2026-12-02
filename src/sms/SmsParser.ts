@@ -11,6 +11,8 @@ const IGNORE_PATTERNS = [
   /\boffer\b.*\bapply\b/i,
   /\bloan\b.*\bapproved\b/i,
   /\bcredit card\b.*\bapply\b/i,
+  /\bsmart\s*statement\b/i,
+  /\baccount\s+statement\b.*\bpassword\b/i,
 ];
 
 const NEGATIVE_PATTERNS: Array<{ regex: RegExp; eventType: EventType }> = [
@@ -50,7 +52,8 @@ export function computeBodyHash(normalizedBody: string): string {
 export function cleanCounterparty(raw?: string): string | undefined {
   if (!raw) return undefined;
   let cleaned = raw.trim().replace(/\s+/g, ' ');
-  cleaned = cleaned.replace(/^(?:Mr\.?|Mrs\.?|Ms\.?|Shri)\s+/i, '').trim();
+  // Case-sensitive honorific strip so store names like "MR DIY" stay intact
+  cleaned = cleaned.replace(/^(?:Mr\.?|Mrs\.?|Ms\.?|Shri)\s+/, '').trim();
   return cleaned || undefined;
 }
 
@@ -120,7 +123,7 @@ function matchBankProfile(sender: string, normalizedBody: string): BankProfile |
 
 function extractRefId(normalizedBody: string): string | undefined {
   const match =
-    normalizedBody.match(/(?:RRN|UTR|Ref(?:\s*No)?)\s*:?\s*(\d{8,20})/i) ||
+    normalizedBody.match(/(?:RRN|UTR|UPI\s+(?:transaction\s+)?reference\s+no\.?|Ref(?:\s*No)?)\s*:?\s*(\d{8,20})/i) ||
     normalizedBody.match(/\(UPI\s+(\d{8,20})\)/i);
   return match?.[1];
 }

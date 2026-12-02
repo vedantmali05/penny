@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Inbox, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { Bell, Inbox, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '../db/db';
 import type { Account } from '../types';
@@ -12,8 +12,8 @@ import { clearAllSmsData } from '../sms/SmsCorrelator';
 import { SmsIngestService } from '../sms/SmsIngestService';
 import { InboxCandidateCard } from '../components/sms/InboxCandidateCard';
 import { InboxSection } from '../components/sms/InboxSection';
-import { SmsPermissionBanner } from '../components/sms/SmsPermissionBanner';
 import { Button } from '../components/ui/button';
+import { Switch } from '../components/ui/switch';
 
 interface InboxTabProps {
   accounts: Account[];
@@ -26,25 +26,42 @@ export const InboxTab: React.FC<InboxTabProps> = ({
   onApproveCandidate,
   onOpenSecurity,
 }) => {
-  const [hasPermission, setHasPermission] = useState(true);
+  const [hasNotifPermission, setHasNotifPermission] = useState(true);
+  const [smsEnabled, setSmsEnabled] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const candidates = useLiveQuery(
     () => db.smsCandidates.orderBy('updatedAt').reverse().toArray()
   ) || [];
   const events = useLiveQuery(() => db.smsEvents.toArray()) || [];
 
-  useEffect(() => {
+  const refreshPermissions = () => {
     if (!Capacitor.isNativePlatform()) return;
-    SmsCapturePlugin.checkPermission().then(({ granted }) => setHasPermission(granted));
+    SmsCapturePlugin.checkNotificationPermission().then(({ granted }) => setHasNotifPermission(granted));
+    SmsCapturePlugin.isSmsEnabled().then(({ enabled }) => setSmsEnabled(enabled));
+  };
+
+  useEffect(() => {
+    refreshPermissions();
+    const onFocus = () => refreshPermissions();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, []);
 
-  const handleRequestPermission = async () => {
-    const { granted } = await SmsCapturePlugin.requestPermission();
-    setHasPermission(granted);
-    if (granted) {
-      await SmsIngestService.drain(accounts);
-      toast.success('SMS permission granted');
+  const handleRequestNotifPermission = async () => {
+    await SmsCapturePlugin.requestNotificationPermission();
+  };
+
+  const handleToggleSms = async (enabled: boolean) => {
+    if (enabled) {
+      const perm = await SmsCapturePlugin.requestPermission();
+      if (!perm.granted) {
+        toast.error('SMS permission required to enable SMS capture');
+        return;
+      }
     }
+    await SmsCapturePlugin.setSmsEnabled({ enabled });
+    setSmsEnabled(enabled);
+    toast.success(enabled ? 'SMS capture enabled' : 'SMS capture disabled (using Gmail notifications)');
   };
 
   const handleAssignAccount = async (candidate: SmsCandidate, accountId: string) => {
@@ -90,9 +107,8 @@ export const InboxTab: React.FC<InboxTabProps> = ({
       let perm = await SmsCapturePlugin.checkPermission();
       if (!perm.granted) {
         perm = await SmsCapturePlugin.requestPermission();
-        setHasPermission(perm.granted);
         if (!perm.granted) {
-          toast.error('SMS permission required to scan recent messages');
+          toast.error('SMS permission required to scan recent SMS');
           return;
         }
       }
@@ -176,8 +192,38 @@ export const InboxTab: React.FC<InboxTabProps> = ({
         </div>
       </div>
 
-      {!hasPermission && Capacitor.isNativePlatform() && (
-        <SmsPermissionBanner onRequestPermission={handleRequestPermission} />
+      {!hasNotifPermission && Capacitor.isNativePlatform() && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-3">
+            <Bell className="size-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold leading-snug">Enable Gmail Notification Access</p>
+              <p className="text-xs opacity-90 leading-relaxed">
+                Allow &ldquo;Penny Bank Alerts&rdquo; in Notification Access to detect HDFC &amp; BOM email alerts automatically. On Android 13+, tap App Info &rarr; Allow restricted settings first if greyed out.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleRequestNotifPermission}
+            className="shrink-0 bg-amber-600 hover:bg-amber-700 text-white rounded-full px-4 cursor-pointer"
+          >
+            Open Settings
+          </Button>
+        </div>
+      )}
+
+      {Capacitor.isNativePlatform() && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-card border border-border/60">
+          <div>
+            <p className="text-xs font-semibold text-foreground">Also listen to SMS</p>
+            <p className="text-[11px] text-muted-foreground">
+              Disabled by default to avoid duplicates with Gmail alerts
+            </p>
+          </div>
+          <Switch checked={smsEnabled} onCheckedChange={handleToggleSms} />
+        </div>
       )}
 
       {!hasAnyVisible ? (

@@ -16,6 +16,7 @@ public final class SmsQueue {
     private static final String PREFS_NAME = "penny_sms_queue_private";
     private static final String KEY_QUEUE = "pending_messages";
     private static final String KEY_ALLOWLIST = "allowlist_senders";
+    private static final String KEY_SMS_ENABLED = "sms_capture_enabled";
     private static final int MAX_QUEUE_SIZE = 200;
 
     private static final List<String> DEFAULT_ALLOWLIST = Arrays.asList(
@@ -129,6 +130,14 @@ public final class SmsQueue {
 
     public static synchronized void clearQueue(Context context) {
         prefs(context).edit().remove(KEY_QUEUE).apply();
+    }
+
+    public static synchronized boolean isSmsEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_SMS_ENABLED, false);
+    }
+
+    public static synchronized void setSmsEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_SMS_ENABLED, enabled).apply();
     }
 
     private static JSONArray loadQueueArray(Context context) {

@@ -199,3 +199,102 @@ Call 18002586161/SMS BLOCK UPI to 7308080808`,
     expect(unk.rawBody).toBeUndefined();
   });
 });
+
+describe('SmsParser — Real Gmail Bank Notification Fixtures', () => {
+  it('1. parses HDFC email debit to MR DIY (Rs. 179.00)', () => {
+    const res = parseSmsMessage({
+      id: 'e1',
+      sender: 'HDFC Bank InstaAlerts',
+      timestamp: 1732980000000,
+      body: `You have done a UPI txn. Check details!
+Dear Customer,
+Greetings from HDFC Bank!
+Rs.179.00 is debited from your account ending 6661 towards VPA **********5949@hdfcbank (MR DIY) on 30-11-26.
+UPI transaction reference no.: 133571579171.`,
+    });
+    expect(res.bankId).toBe('hdfc');
+    expect(res.templateId).toBe('hdfc-email-debit');
+    expect(res.eventType).toBe('DEBIT_CONFIRMED');
+    expect(res.direction).toBe('DEBIT');
+    expect(res.amount).toBe(179);
+    expect(res.accountSuffix).toBe('6661');
+    expect(res.counterparty).toBe('MR DIY');
+    expect(res.refId).toBe('133571579171');
+  });
+
+  it('2. parses HDFC email debit to VEDANT (Rs. 10000.00)', () => {
+    const res = parseSmsMessage({
+      id: 'e2',
+      sender: 'HDFC Bank InstaAlerts',
+      timestamp: 1733030000000,
+      body: 'Rs.10000.00 is debited from your account ending 6661 towards VPA **********05-1@okicici (Mr VEDANT NANDKISHOR MALI1) on 01-12-26. UPI transaction reference no.: 670175092989.',
+    });
+    expect(res.templateId).toBe('hdfc-email-debit');
+    expect(res.amount).toBe(10000);
+    expect(res.counterparty).toBe('VEDANT NANDKISHOR MALI1');
+    expect(res.refId).toBe('670175092989');
+  });
+
+  it('3. parses HDFC email credit (Rs. 6000.00)', () => {
+    const res = parseSmsMessage({
+      id: 'e3',
+      sender: 'HDFC Bank InstaAlerts',
+      timestamp: 1733030060000,
+      body: `We're writing to inform you that Rs.6000.00 has been successfully credited to your HDFC Bank account ending in 6661.
+Transaction Details:
+a. Date: 01-12-26
+b. Sender: Mr VEDANT NANDKISHOR MALI1 (VPA: **********05-1@okicici)
+c. UPI Reference No.: 670103524325`,
+    });
+    expect(res.bankId).toBe('hdfc');
+    expect(res.templateId).toBe('hdfc-email-credit');
+    expect(res.eventType).toBe('CREDIT_CONFIRMED');
+    expect(res.direction).toBe('CREDIT');
+    expect(res.amount).toBe(6000);
+    expect(res.accountSuffix).toBe('6661');
+    expect(res.counterparty).toBe('VEDANT NANDKISHOR MALI1');
+    expect(res.refId).toBe('670103524325');
+  });
+
+  it('4. ignores HDFC SmartStatement email', () => {
+    const res = parseSmsMessage({
+      id: 'e4',
+      sender: 'HDFC Bank Smart Statement',
+      timestamp: 1732840000000,
+      body: 'Email Account Statement of your HDFC Bank Account ***6661. Here is your HDFC Bank Account SmartStatement for the month of October 2026.',
+    });
+    expect(res.eventType).toBe('IGNORE');
+  });
+
+  it('5. parses BOM email debit (INR 100.00)', () => {
+    const res = parseSmsMessage({
+      id: 'e5',
+      sender: 'Bank of Maharashtra',
+      timestamp: 1732808000000,
+      body: 'Your A/c No xx 4148 debited by INR 100.00 on 28-NOV-2026 with UPI RRN :669874816046. A/c Bal is INR 100.27 CR and AVL Bal is INR 100.27 CR',
+    });
+    expect(res.bankId).toBe('bom');
+    expect(res.templateId).toBe('bom-email-debit');
+    expect(res.eventType).toBe('DEBIT_CONFIRMED');
+    expect(res.direction).toBe('DEBIT');
+    expect(res.amount).toBe(100);
+    expect(res.accountSuffix).toBe('xx 4148');
+    expect(res.refId).toBe('669874816046');
+  });
+
+  it('6. parses BOM email credit (INR 900.00)', () => {
+    const res = parseSmsMessage({
+      id: 'e6',
+      sender: 'Bank of Maharashtra',
+      timestamp: 1733040000000,
+      body: 'Your A/c No xx 4148 credited by INR 900.00 on 01-DEC-2026 with UPI RRN 633582088957. A/c Bal is INR 4,203.57 CR and AVL Bal is INR 4,203.57 CR-Bank of Maharashtra',
+    });
+    expect(res.bankId).toBe('bom');
+    expect(res.templateId).toBe('bom-email-credit');
+    expect(res.eventType).toBe('CREDIT_CONFIRMED');
+    expect(res.direction).toBe('CREDIT');
+    expect(res.amount).toBe(900);
+    expect(res.accountSuffix).toBe('xx 4148');
+    expect(res.refId).toBe('633582088957');
+  });
+});

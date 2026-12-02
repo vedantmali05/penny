@@ -22,7 +22,6 @@ import { AccountManagementPage } from './pages/AccountManagementPage';
 import { TransactionEditModal, type TransactionPrefill } from './components/transactions/TransactionEditModal';
 import { initSmsCapture, SmsIngestService } from './sms/SmsIngestService';
 import type { SmsCandidate } from './sms/smsTypes';
-import { ensureAuth, supabase } from './lib/supabase';
 import { AppLockScreen } from './components/security/AppLockScreen';
 import { SecuritySettingsDialog } from './components/security/SecuritySettingsDialog';
 import { loadSecurityConfig, type SecurityConfig } from './security/AppSecurity';
@@ -124,19 +123,6 @@ export function App() {
         await db.conflictClusters.clear();
         localStorage.setItem('penny_data_reset_v2', 'true');
         window.location.reload();
-      }
-      const historyCleared = localStorage.getItem('penny_history_cleared_v3');
-      if (!historyCleared) {
-        await db.transactions.clear();
-        await db.conflictClusters.clear();
-        await db.syncQueue.where('tableName').equals('transactions').delete();
-        try {
-          const uid = await ensureAuth();
-          await supabase.from('transactions').delete().eq('user_id', uid);
-        } catch (err) {
-          console.warn('[Penny] Failed to clear remote transactions:', err);
-        }
-        localStorage.setItem('penny_history_cleared_v3', 'true');
       }
     }
     performFullReset();

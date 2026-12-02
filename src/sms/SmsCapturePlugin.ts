@@ -9,6 +9,10 @@ export interface SmsCapturePluginInterface {
   ack(opts: { ids: string[] }): Promise<void>;
   clearQueue(): Promise<void>;
   scanRecent(opts?: { limit?: number; hours?: number }): Promise<{ messages: NativeMessage[] }>;
+  checkNotificationPermission(): Promise<{ granted: boolean }>;
+  requestNotificationPermission(): Promise<void>;
+  isSmsEnabled(): Promise<{ enabled: boolean }>;
+  setSmsEnabled(opts: { enabled: boolean }): Promise<void>;
   addListener(event: 'smsQueued', handler: () => void): Promise<PluginListenerHandle>;
 }
 
@@ -21,6 +25,10 @@ const SmsCapture = registerPlugin<SmsCapturePluginInterface>('SmsCapture', {
     ack: async () => {},
     clearQueue: async () => {},
     scanRecent: async () => ({ messages: [] }),
+    checkNotificationPermission: async () => ({ granted: false }),
+    requestNotificationPermission: async () => {},
+    isSmsEnabled: async () => ({ enabled: false }),
+    setSmsEnabled: async () => {},
     addListener: async () => ({ remove: async () => {} }),
   }),
 });

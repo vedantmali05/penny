@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Check, ArrowUpDown, HeartHandshake, Trash2, CheckCircle2, User, ChevronRight, ArrowLeft } from 'lucide-react';
+import { Check, AlertCircle, HeartHandshake, Trash2, CheckCircle2, User, ChevronRight, ArrowLeft, ArrowDownLeft, ArrowUpRight, Landmark, Banknote, Wallet, PiggyBank, Ban } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -10,11 +10,6 @@ import {
 } from '../ui/dialog';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '../ui/input-group';
 import { Label } from '../ui/label';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Badge } from '../ui/badge';
@@ -22,6 +17,7 @@ import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { AccountCombobox } from '../accounts/AccountCombobox';
 import { BalanceBeforeAfterCard } from '../accounts/BalanceBeforeAfterCard';
 import { DueRepository } from '../../db/DueRepository';
+import { parseMultiExpression } from '../../parser/evaluator';
 import { getAuthUserId } from '../../lib/supabase';
 import { formatCurrency, cn } from '../../lib/utils';
 import type { DueDirection, Due, Account } from '../../types';
@@ -50,8 +46,7 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
   initialMode = 'edit',
 }) => {
   const defaultAcc = accounts.find((a) => a.isDefault) || accounts[0];
-  const [amount, setAmount] = useState('');
-  const [reason, setReason] = useState('');
+  const [rawInput, setRawInput] = useState('');
   const [direction, setDirection] = useState<DueDirection>('OWED_BY_CONTACT');
   const [personName, setPersonName] = useState<string>('');
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAcc?.id || null);
@@ -67,8 +62,10 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
 
   useEffect(() => {
     if (editingDebt) {
-      setAmount(editingDebt.amount ? editingDebt.amount.toString() : '');
-      setReason(editingDebt.label || '');
+      const initialExpr = editingDebt.rawExpression
+        ? `${editingDebt.rawExpression} ${editingDebt.label}`
+        : `${editingDebt.amount} ${editingDebt.label}`;
+      setRawInput(initialExpr);
       setDirection(editingDebt.direction);
       setPersonName(editingDebt.personName || '');
       setBalanceDeductible(editingDebt.balanceDeductible);
@@ -78,8 +75,7 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
       setSettleInput(maxSettle.toString());
       setSettleAccountId(defaultAcc?.id || null);
     } else {
-      setAmount('');
-      setReason('');
+      setRawInput('');
       setDirection('OWED_BY_CONTACT');
       setPersonName('');
       setBalanceDeductible(true);
@@ -91,29 +87,38 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
     setDeleteOption('resolve');
   }, [editingDebt, isOpen, defaultAcc, initialMode]);
 
-  // Calculate form dirty state
-  const parsedAmount = parseFloat(amount) || 0;
-  const initialAmountStr = editingDebt ? editingDebt.amount.toString() : '';
-  const initialReason = editingDebt ? (editingDebt.label || '') : '';
+  const parsedItems = parseMultiExpression(rawInput);
+  const parsedFirst = parsedItems[0];
+  const parsedAmount = parsedFirst?.amount || 0;
+  const parsedReason = parsedFirst?.label || '';
+  const parsedRawExpression = parsedFirst?.rawExpression;
+
+  const initialRawInput = editingDebt
+    ? (editingDebt.rawExpression
+        ? `${editingDebt.rawExpression} ${editingDebt.label}`
+        : `${editingDebt.amount} ${editingDebt.label}`)
+    : '';
   const initialDirection = editingDebt ? editingDebt.direction : 'OWED_BY_CONTACT';
   const initialPersonName = editingDebt ? (editingDebt.personName || '') : '';
   const initialBalanceDeductible = editingDebt ? editingDebt.balanceDeductible : true;
   const initialAccountId = editingDebt ? (editingDebt.settlementAccountId || defaultAcc?.id || null) : (defaultAcc?.id || null);
 
   const isDirty = editingDebt ? (
-    amount.trim() !== initialAmountStr.trim() ||
-    reason.trim() !== initialReason.trim() ||
+    rawInput.trim() !== initialRawInput.trim() ||
     direction !== initialDirection ||
     personName.trim() !== initialPersonName.trim() ||
     balanceDeductible !== initialBalanceDeductible ||
     (balanceDeductible && selectedAccountId !== initialAccountId)
   ) : (
-    amount.trim() !== '' ||
-    reason.trim() !== '' ||
+    rawInput.trim() !== '' ||
     personName.trim() !== ''
   );
 
-  const canSubmit = isDirty && parsedAmount > 0 && reason.trim().length > 0 && personName.trim().length > 0;
+  const canSubmit =
+    isDirty &&
+    Boolean(parsedFirst?.hasValidLabel) &&
+    parsedAmount > 0 &&
+    personName.trim().length > 0;
 
   const dueBefore = editingDebt ? (editingDebt.remainingAmount > 0 ? editingDebt.remainingAmount : editingDebt.amount) : 0;
   const parsedSettleAmount = parseFloat(settleInput) || 0;
@@ -137,12 +142,9 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalPersonName = personName.trim() || 'Contact';
-    const finalReason = reason.trim() || 'Due';
-    const parsedAmount = parseFloat(amount) || 0;
+    const finalReason = parsedReason.trim() || 'Due';
 
-    if (parsedAmount <= 0) return;
-
-    const hasArithmetic = /[+\-*/]/.test(amount);
+    if (parsedAmount <= 0 || !parsedFirst?.hasValidLabel) return;
 
     if (editingDebt) {
       const alreadySettled = editingDebt.amount - (editingDebt.remainingAmount ?? editingDebt.amount);
@@ -157,7 +159,7 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
           remainingAmount: newRemainingAmount,
           direction,
           balanceDeductible,
-          rawExpression: hasArithmetic ? amount : undefined,
+          rawExpression: parsedRawExpression,
           settlementAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
           sourceAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
         },
@@ -175,7 +177,7 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
           direction,
           balanceDeductible,
           status: 'UNSETTLED',
-          rawExpression: hasArithmetic ? amount : undefined,
+          rawExpression: parsedRawExpression,
           settlementAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
           sourceAccountId: balanceDeductible ? (selectedAccountId || undefined) : undefined,
         },
@@ -187,45 +189,188 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
     onClose();
   };
 
-  const toggleDirection = () => {
-    setDirection((prev) => (prev === 'OWED_BY_CONTACT' ? 'OWED_TO_CONTACT' : 'OWED_BY_CONTACT'));
-  };
-
   const isReceive = direction === 'OWED_BY_CONTACT';
 
-  const renderYouRow = (isTop: boolean) => (
-    <div className={`flex items-center gap-2 h-11 px-3.5 pr-16 bg-card border-b border-border/60 ${isTop ? 'rounded-t-2xl' : ''}`}>
-      <Avatar className="size-5 shrink-0">
-        <AvatarFallback className="text-[10px] font-semibold bg-muted text-muted-foreground border border-border/60">
-          Y
-        </AvatarFallback>
-      </Avatar>
-      <span className="text-sm font-semibold text-foreground truncate">You (Your Balance)</span>
+  const renderExpressionInput = (inputId: string) => (
+    <div className="space-y-2">
+      <Label htmlFor={inputId} className="text-xs font-semibold text-foreground/85">Amount &amp; Reason</Label>
+      <input
+        id={inputId}
+        type="text"
+        required
+        autoFocus
+        placeholder="e.g. 500 Dinner or 120+80 Cab"
+        value={rawInput}
+        onChange={(e) => setRawInput(e.target.value)}
+        className="w-full h-12 py-2.5 px-4 rounded-2xl border border-border/70 bg-muted/35 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-card font-medium transition-all"
+      />
+
+      {parsedFirst && (
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-muted/35 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-bold text-sm tabular-nums text-primary shrink-0">
+              {formatCurrency(parsedFirst.amount)}
+            </span>
+            {parsedFirst.rawExpression && (
+              <span className="px-2 py-0.5 rounded-lg bg-card font-mono text-[11px] text-muted-foreground tabular-nums truncate">
+                {parsedFirst.rawExpression}
+              </span>
+            )}
+          </div>
+
+          {parsedFirst.hasValidLabel ? (
+            <span className="font-semibold text-foreground truncate max-w-[160px]">
+              {parsedFirst.label}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-destructive font-semibold shrink-0">
+              <AlertCircle className="size-3.5 shrink-0" />
+              <span>Add reason</span>
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 
-  const renderPersonRow = (isTop: boolean) => (
-    <div
-      className={`flex items-center gap-2 h-11 px-3.5 pr-16 border-b border-border/60 bg-muted/70 hover:bg-muted/90 transition-all ${isTop ? 'rounded-t-2xl' : ''
-        }`}
-    >
-      <Avatar className="size-5 shrink-0">
-        <AvatarFallback className="text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
-          {personName.trim() ? (
-            personName.trim().charAt(0).toUpperCase()
-          ) : (
-            <User className="size-3 text-primary" />
+  const renderDirectionFlowCard = (inputId: string) => (
+    <div className="rounded-2xl border border-border/70 bg-card p-2 space-y-2">
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => setDirection('OWED_BY_CONTACT')}
+          className={cn(
+            'flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl text-xs font-semibold transition-all cursor-pointer',
+            isReceive
+              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+              : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground'
           )}
-        </AvatarFallback>
-      </Avatar>
-      <input
-        type="text"
-        required
-        placeholder="Enter contact/person name (e.g. Rahul)..."
-        value={personName}
-        onChange={(e) => setPersonName(e.target.value)}
-        className="w-full flex-1 bg-transparent border-none outline-none focus:outline-none focus:ring-0 p-0 text-foreground font-semibold text-sm placeholder:text-muted-foreground placeholder:font-normal"
-      />
+        >
+          <ArrowDownLeft className="size-3.5 stroke-[2.2] shrink-0" />
+          <span>Getting back</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setDirection('OWED_TO_CONTACT')}
+          className={cn(
+            'flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl text-xs font-semibold transition-all cursor-pointer',
+            !isReceive
+              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+              : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground'
+          )}
+        >
+          <ArrowUpRight className="size-3.5 stroke-[2.2] shrink-0" />
+          <span>Paying back</span>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3 h-11 px-3.5 rounded-xl bg-muted/40 focus-within:bg-muted/60 focus-within:ring-2 focus-within:ring-ring transition-all">
+        <User className="size-4 text-muted-foreground shrink-0" />
+        <input
+          id={inputId}
+          type="text"
+          required
+          placeholder="Friend's name (e.g. Rahul)"
+          value={personName}
+          onChange={(e) => setPersonName(e.target.value)}
+          className="w-full flex-1 bg-transparent border-none outline-none focus:outline-none focus:ring-0 p-0 text-foreground font-medium text-sm placeholder:text-muted-foreground placeholder:font-normal"
+        />
+      </div>
+
+      {editingDebt && (
+        <Button
+          type="button"
+          onClick={() => setIsSettling(true)}
+          className="w-full gap-1.5 h-10 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
+        >
+          <CheckCircle2 className="size-3.5 stroke-[2.5]" />
+          <span>Settle Due</span>
+        </Button>
+      )}
+    </div>
+  );
+
+  const getAccIcon = (type: Account['type']) => {
+    switch (type) {
+      case 'CASH':
+        return <Banknote className="size-4 shrink-0" />;
+      case 'BANK':
+        return <Landmark className="size-4 shrink-0" />;
+      case 'UPI_WALLET':
+        return <Wallet className="size-4 shrink-0" />;
+      default:
+        return <PiggyBank className="size-4 shrink-0" />;
+    }
+  };
+
+  const renderOneTapAccountSelector = () => (
+    <div className="space-y-2.5">
+      <Label className="text-xs font-semibold text-foreground/85">Account</Label>
+      <div className="grid grid-cols-2 gap-3 w-full">
+        {accounts.map((acc) => {
+          const isSelected = balanceDeductible && selectedAccountId === acc.id;
+          return (
+            <button
+              key={acc.id}
+              type="button"
+              onClick={() => {
+                setBalanceDeductible(true);
+                setSelectedAccountId(acc.id);
+              }}
+              className={cn(
+                'flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-[0.98]',
+                isSelected
+                  ? 'bg-primary/8 border-primary ring-2 ring-primary/25 shadow-sm'
+                  : 'bg-card border-border/70 hover:bg-muted/40'
+              )}
+            >
+              <span
+                className={cn(
+                  'size-9 rounded-xl flex items-center justify-center shrink-0',
+                  isSelected ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                )}
+              >
+                {getAccIcon(acc.type)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-foreground truncate leading-tight">
+                  {acc.name.replace(/\s+Bank$/i, '').trim()}
+                </p>
+                <p className={cn('text-xs font-bold tabular-nums leading-tight mt-1', isSelected ? 'text-primary' : 'text-muted-foreground')}>
+                  {formatCurrency(acc.currentBalance)}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => {
+            setBalanceDeductible(false);
+            setSelectedAccountId(null);
+          }}
+          className={cn(
+            'flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-[0.98]',
+            !balanceDeductible
+              ? 'bg-primary/8 border-primary ring-2 ring-primary/25 shadow-sm'
+              : 'bg-card border-border/70 hover:bg-muted/40'
+          )}
+        >
+          <span
+            className={cn(
+              'size-9 rounded-xl flex items-center justify-center shrink-0',
+              !balanceDeductible ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+            )}
+          >
+            <Ban className="size-4 shrink-0" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-foreground truncate leading-tight">Just track</p>
+            <p className="text-xs font-medium text-muted-foreground truncate leading-tight mt-1">No change</p>
+          </div>
+        </button>
+      </div>
     </div>
   );
 
@@ -367,123 +512,17 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
       <div className="space-y-5 max-w-md mx-auto w-full">
         {/* Form Body - Flat space-y-5 on page */}
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* 1. Manually grouped flex inputs: Amount and Reason */}
-          <div className="flex items-center gap-3">
-            <div className="space-y-1.5 w-36 sm:w-40 shrink-0">
-              <Label htmlFor="due-amount" className="text-xs font-semibold">Amount</Label>
-              <InputGroup size="default">
-                <InputGroupAddon align="inline-start" className="pl-3 pr-0 font-bold text-muted-foreground select-none">
-                  ₹
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="due-amount"
-                  type="number"
-                  step="any"
-                  min={0.01}
-                  required
-                  autoFocus
-                  placeholder="0.00"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="font-bold text-sm tabular-nums"
-                />
-              </InputGroup>
-            </div>
+          {/* 1. Split Expression Input: Amount + Reason */}
+          {renderExpressionInput('due-expr')}
 
-            <div className="space-y-1.5 flex-1 min-w-0">
-              <Label htmlFor="due-reason" className="text-xs font-semibold">Reason</Label>
-              <Input
-                id="due-reason"
-                type="text"
-                required
-                placeholder="e.g. Dinner Split"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                className="h-11 font-medium text-sm"
-              />
-            </div>
-          </div>
-
-          {/* 2. Due Direction Stacked Card */}
+          {/* 2. Visual Direction Flow Card */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold">Due Direction & Contact</Label>
-            <div className="relative rounded-2xl border border-border/80 bg-card overflow-visible">
-              <button
-                type="button"
-                onClick={toggleDirection}
-                className="absolute right-4 top-[44px] -translate-y-1/2 z-20 size-9 rounded-full border border-border bg-background shadow-md flex items-center justify-center hover:bg-muted hover:scale-110 active:scale-95 transition-all cursor-pointer"
-                title="Switch positions"
-              >
-                <ArrowUpDown className="size-4 text-foreground" />
-              </button>
-
-              {isReceive ? (
-                <>
-                  {renderYouRow(true)}
-                  {renderPersonRow(false)}
-                </>
-              ) : (
-                <>
-                  {renderPersonRow(true)}
-                  {renderYouRow(false)}
-                </>
-              )}
-
-              <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-b-2xl bg-card">
-                <div className="min-w-0 truncate py-1">
-                  {isReceive ? (
-                    <p className="text-muted-foreground text-xs truncate">
-                      You will{' '}
-                      <strong className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        receive from
-                      </strong>{' '}
-                      <span className="text-foreground font-medium">{personName.trim() || 'Contact'}</span>
-                    </p>
-                  ) : (
-                    <p className="text-muted-foreground text-xs truncate">
-                      You will{' '}
-                      <strong className="text-rose-600 dark:text-rose-400 font-bold">
-                        pay to
-                      </strong>{' '}
-                      <span className="text-foreground font-medium">{personName.trim() || 'Contact'}</span>
-                    </p>
-                  )}
-                </div>
-
-                {editingDebt && (
-                  <Button
-                    type="button"
-                    onClick={() => setIsSettling(true)}
-                    className="gap-1.5 px-3.5 h-8 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs shrink-0 cursor-pointer"
-                  >
-                    <CheckCircle2 className="size-3.5 stroke-[2.5]" />
-                    <span>Settle Due</span>
-                  </Button>
-                )}
-              </div>
-            </div>
+            <Label htmlFor="inline-due-person" className="text-xs font-semibold">Who?</Label>
+            {renderDirectionFlowCard('inline-due-person')}
           </div>
 
-          {/* 3. Direct Liquid Balance Selector */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold">Liquid Balance Impact</Label>
-            <AccountCombobox
-              accounts={accounts}
-              selectedAccountId={balanceDeductible ? selectedAccountId : 'none'}
-              onSelectAccount={(val) => {
-                if (val === 'none' || !val) {
-                  setBalanceDeductible(false);
-                  setSelectedAccountId(null);
-                } else {
-                  setBalanceDeductible(true);
-                  setSelectedAccountId(val);
-                }
-              }}
-              placeholder="Select balance..."
-              allowNoneOption
-              noneOptionLabel={direction === 'OWED_BY_CONTACT' ? "Don't deduct balance" : "Don't credit balance"}
-            />
-          </div>
+          {/* 3. One-tap Account Selector */}
+          {renderOneTapAccountSelector()}
 
           {/* Footer Actions Row */}
           <div className="flex items-center justify-between gap-2.5 pt-1">
@@ -779,153 +818,49 @@ export const CreateDueModal: React.FC<CreateDueModalProps> = ({
               </DialogHeader>
 
               <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-                <DialogBody className="space-y-4">
-                  {/* 1. Manually grouped flex inputs: Amount and Reason */}
-                  <div className="flex items-center gap-3">
-                    <div className="space-y-1.5 w-36 sm:w-40 shrink-0">
-                      <Label htmlFor="dialog-due-amount" className="text-xs font-semibold">Amount</Label>
-                      <InputGroup size="default">
-                        <InputGroupAddon align="inline-start" className="pl-3 pr-0 font-bold text-muted-foreground select-none">
-                          ₹
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          id="dialog-due-amount"
-                          type="number"
-                          step="any"
-                          min={0.01}
-                          required
-                          autoFocus
-                          placeholder="0.00"
-                          value={amount}
-                          onChange={(e) => setAmount(e.target.value)}
-                          className="font-bold text-sm tabular-nums"
-                        />
-                      </InputGroup>
-                    </div>
+                <DialogBody className="space-y-6">
+                  {/* 1. Split Expression Input: Amount + Reason */}
+                  {renderExpressionInput('dialog-due-expr')}
 
-                    <div className="space-y-1.5 flex-1 min-w-0">
-                      <Label htmlFor="dialog-due-reason" className="text-xs font-semibold">Reason</Label>
-                      <Input
-                        id="dialog-due-reason"
-                        type="text"
-                        required
-                        placeholder="e.g. Dinner Split"
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        className="h-11 font-medium text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  {/* 2. Due Direction Stacked Card */}
+                  {/* 2. Visual Direction Flow Card */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Due Direction & Contact</Label>
-                    <div className="relative rounded-2xl border border-border/80 bg-card overflow-visible shadow-2xs">
-                      <button
-                        type="button"
-                        onClick={toggleDirection}
-                        className="absolute right-4 top-[44px] -translate-y-1/2 z-20 size-9 rounded-full border border-border bg-background shadow-md flex items-center justify-center hover:bg-muted hover:scale-110 active:scale-95 transition-all cursor-pointer"
-                        title="Switch positions"
-                      >
-                        <ArrowUpDown className="size-4 text-foreground" />
-                      </button>
-
-                      {isReceive ? (
-                        <>
-                          {renderYouRow(true)}
-                          {renderPersonRow(false)}
-                        </>
-                      ) : (
-                        <>
-                          {renderPersonRow(true)}
-                          {renderYouRow(false)}
-                        </>
-                      )}
-
-                      <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-b-2xl bg-card">
-                        <div className="min-w-0 truncate py-1">
-                          {isReceive ? (
-                            <p className="text-muted-foreground text-xs truncate">
-                              You will{' '}
-                              <strong className="text-emerald-600 dark:text-emerald-400 font-bold">
-                                receive from
-                              </strong>{' '}
-                              <span className="text-foreground font-medium">{personName.trim() || 'Contact'}</span>
-                            </p>
-                          ) : (
-                            <p className="text-muted-foreground text-xs truncate">
-                              You will{' '}
-                              <strong className="text-rose-600 dark:text-rose-400 font-bold">
-                                pay to
-                              </strong>{' '}
-                              <span className="text-foreground font-medium">{personName.trim() || 'Contact'}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        {editingDebt && (
-                          <Button
-                            type="button"
-                            onClick={() => setIsSettling(true)}
-                            className="gap-1.5 px-3.5 h-8 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs shrink-0 cursor-pointer"
-                          >
-                            <CheckCircle2 className="size-3.5 stroke-[2.5]" />
-                            <span>Settle Due</span>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
+                    <Label htmlFor="dialog-due-person" className="text-xs font-semibold">Who?</Label>
+                    {renderDirectionFlowCard('dialog-due-person')}
                   </div>
 
-                  {/* 3. Direct Liquid Balance Selector */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Liquid Balance Impact</Label>
-                    <AccountCombobox
-                      accounts={accounts}
-                      selectedAccountId={balanceDeductible ? selectedAccountId : 'none'}
-                      onSelectAccount={(val) => {
-                        if (val === 'none' || !val) {
-                          setBalanceDeductible(false);
-                          setSelectedAccountId(null);
-                        } else {
-                          setBalanceDeductible(true);
-                          setSelectedAccountId(val);
-                        }
-                      }}
-                      placeholder="Select balance..."
-                      allowNoneOption
-                    />
-                  </div>
+                  {/* 3. One-tap Account Selector */}
+                  {renderOneTapAccountSelector()}
                 </DialogBody>
 
-                <DialogFooter className="flex items-center justify-between sm:justify-between">
-                  {editingDebt && onDelete ? (
+                <DialogFooter className="flex items-center gap-3 w-full">
+                  {editingDebt && onDelete && (
                     <Button
                       type="button"
                       variant="ghost"
                       onClick={() => setIsDeleteConfirmOpen(true)}
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5 px-3 cursor-pointer"
+                      aria-label="Delete Due"
+                      className="h-11 px-3 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl shrink-0 cursor-pointer"
                     >
                       <Trash2 className="size-4" />
-                      <span>Delete</span>
                     </Button>
-                  ) : (
-                    <div />
                   )}
 
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" onClick={onClose}>
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={!canSubmit}
-                      className="gap-2 font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Check className="size-4" />
-                      <span>{editingDebt ? 'Save Changes' : 'Add Due'}</span>
-                    </Button>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onClose}
+                    className="flex-1 sm:flex-none h-11 px-5 rounded-xl font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={!canSubmit}
+                    className="flex-[2] sm:flex-none h-11 px-6 rounded-xl gap-2 font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Check className="size-4" />
+                    <span>{editingDebt ? 'Save Changes' : 'Add Due'}</span>
+                  </Button>
                 </DialogFooter>
               </form>
             </>
